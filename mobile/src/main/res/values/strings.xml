@@ -21,7 +21,7 @@
     <string name="open_article_desc">%1$s. %2$s. Opens the article in your browser.</string>
 
     <string name="about_title">About</string>
-    <string name="about_message">Three News %1$s shows the top three headlines from the outlet you choose, using that outlet\'s public RSS feed. Tap a story to read it on the publisher\'s own website.\n\nThree News is an independent app. It is not affiliated with, sponsored by or endorsed by BBC News, ABC News, Sky News, Ars Technica, WIRED or any other news organization. Headlines, images and trademarks belong to their respective owners.\n\nNo account, no ads, no tracking.\n\nContact: elliptic1@gmail.com</string>
+    <string name="about_message">Three News %1$s shows the top three headlines from the outlet you choose, using that outlet\'s public RSS feed. Tap a story to read it on the publisher\'s own website.\n\nThree News is an independent app. It is not affiliated with, sponsored by or endorsed by BBC News, ABC News, Sky News, Ars Technica, WIRED or any other news organization. Headlines, images and trademarks belong to their respective owners.\n\nGoogle Analytics for Firebase collects anonymous app interactions, app and device information, and an app-instance ID to help improve Three News. The app has no accounts or ads and does not send personal details or the Advertising ID. See the privacy policy for details and a link to Google\'s policy.\n\nContact: elliptic1@gmail.com</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="contact_and_sources">Contact</string>
     <string name="website_url" translatable="false">https://elliptic1.github.io/Three-News/</string>

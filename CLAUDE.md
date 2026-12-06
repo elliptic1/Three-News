@@ -7,12 +7,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A native Android app (Java) that shows the top three headlines from a chosen outlet's public RSS feed
 in a full-screen 3-pane layout (portrait and landscape variants) and in a home-screen widget. Tapping a
 story opens the original article in the browser. Package / applicationId **`com.tbse.threenews`**,
-targetSdk/compileSdk 36, minSdk 23. Free, no ads, no accounts, no analytics.
+targetSdk/compileSdk 36, minSdk 23. Free, no ads, no accounts. Uses Google Analytics for Firebase.
 
 ## Build & test
 
 Requires JDK 17–21 (use `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64`; Gradle 8.14 does not run on JDK 25)
 and Android SDK platform 36. AGP 8.13.1, Gradle 8.14.3 via the wrapper.
+
+For builds, place the Three News Firebase configuration from `tbse-play-apps` in
+`mobile/google-services.json` (gitignored). On the release machine the shared copy is at
+`~/firebase-config/com.tbse.threenews/google-services.json`.
 
 ```sh
 ./gradlew test                      # JVM unit tests (RssParserTest uses kxml2 as a real XmlPullParser)

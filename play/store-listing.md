@@ -30,7 +30,7 @@ LIGHT ON DATA
 • If you're offline, the app keeps showing the last headlines it downloaded.
 
 PRIVATE BY DESIGN
-No account, no ads, no tracking, no analytics. Your settings stay on your phone.
+No account or ads. Three News uses anonymous usage analytics to improve the app.
 
 Three News is an independent app. It is not affiliated with, sponsored by or endorsed by BBC News, ABC News, Sky News, Ars Technica, WIRED or any other news organization. All headlines, images and trademarks belong to their respective owners, and every story links to the original article on the publisher's site.
 

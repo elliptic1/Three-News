@@ -16,23 +16,29 @@ import com.squareup.picasso.Picasso;
 public class NewsStoryFragment extends Fragment {
 
     private String link;
+    private String source;
 
     @Nullable
     @Override
     public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         final View v = inflater.inflate(R.layout.news_story_fragment, container, false);
-        v.setOnClickListener(view -> StoryLinks.open(requireContext(), link));
+        v.setOnClickListener(view -> {
+            if (StoryLinks.open(requireContext(), link)) {
+                UsageAnalytics.sourceEvent(requireContext(), "article_open", source);
+            }
+        });
         v.setClickable(false);
         return v;
     }
 
-    void bind(String headline, String attribution, String imageUrl, String link) {
+    void bind(String headline, String attribution, String imageUrl, String link, String source) {
         final View v = getView();
         if (v == null) {
             return;
         }
         this.link = link;
+        this.source = source;
         final TextView headlineTV = v.findViewById(R.id.headline);
         final TextView sourceTV = v.findViewById(R.id.source_line);
         final ImageView image = v.findViewById(R.id.story_image);
@@ -58,6 +64,7 @@ public class NewsStoryFragment extends Fragment {
             return;
         }
         link = null;
+        source = null;
         v.setClickable(false);
         ((TextView) v.findViewById(R.id.headline)).setText("");
         v.findViewById(R.id.source_line).setVisibility(View.GONE);

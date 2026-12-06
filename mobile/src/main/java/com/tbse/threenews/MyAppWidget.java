@@ -29,6 +29,7 @@ public class MyAppWidget extends AppWidgetProvider {
 
     @Override
     public void onEnabled(Context context) {
+        UsageAnalytics.event(context, "widget_added");
         RefreshScheduler.schedulePeriodic(context);
         RefreshScheduler.refreshNow(context);
     }

@@ -5,6 +5,7 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.preference.ListPreference;
 import androidx.preference.PreferenceFragmentCompat;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
@@ -19,5 +20,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.preferences, rootKey);
+        final ListPreference source = findPreference(getString(R.string.pref_news_source));
+        source.setOnPreferenceChangeListener((preference, value) -> {
+            if (!value.equals(source.getValue())) {
+                UsageAnalytics.sourceEvent(requireContext(), "source_selected", (String) value);
+            }
+            return true;
+        });
     }
 }
