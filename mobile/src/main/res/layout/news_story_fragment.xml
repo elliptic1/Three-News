@@ -17,6 +17,8 @@
         android:importantForAccessibility="no" />
 
     <LinearLayout
+        android:id="@+id/caption"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"

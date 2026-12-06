@@ -86,8 +86,12 @@ Developer contact email: **elliptic1@gmail.com**
 - **Full description:** copy from `store-listing.md` → "Full description"
 - **App icon:** icon-512.png
 - **Feature graphic:** feature-graphic-1024x500.png
-- **Phone screenshots:** phone-1 … phone-4 (1080×1920 each)
-- **AI-generated images?** None. The icon and feature graphic were drawn in code with Python/Pillow (simple shapes and DejaVu Sans text; script at `tools/make_graphics.py` in the repo). Screenshots are real captures from the app on an Android emulator. No outlet logos or trademarks appear in any graphic. Outlet names appear only as plain text inside the app screenshots.
+- **Phone screenshots (upload in this order, 1080×1920 each):**
+  1. phone-1-three-headlines-1080x1920.png – Ars Technica's top three
+  2. phone-2-pick-any-outlet-1080x1920.png – Sky News's top three
+  3. phone-3-source-picker-1080x1920.png – choosing the outlet
+  4. phone-4-about-1080x1920.png – About screen (independent / not-affiliated notice)
+- **AI-generated images?** None. The icon and feature graphic were drawn in code with Python/Pillow (simple shapes and DejaVu Sans text; script at `tools/make_graphics.py` in the repo). Screenshots are real captures from the release build on an Android 16 (API 36) emulator, with a clean demo-mode status bar. No outlet logos or trademarks appear in any graphic. Outlet names appear only as plain text inside the app screenshots.
 
 ## 5. Pricing and distribution
 - **Price:** Free
@@ -100,6 +104,9 @@ Developer contact email: **elliptic1@gmail.com**
 - **Release name:** 1.0
 - **Release notes (en-US):**
   First release: the top three headlines from BBC News, ABC News, Sky News, Ars Technica or WIRED, with a home-screen widget. Tap a story to read it on the publisher's site.
+
+## Testing done (for reference)
+Release build (R8) installed on an Android 16 / API 36 emulator. Checked: launch, 3-pane layout in portrait and landscape, all 5 sources load with images, tapping a story or the widget opens the article in the browser, settings and source change, About links, widget placed on the home screen showing the top headline, offline with saved stories (toast), fresh install while offline (clear message), and automatic recovery when the network returns. Not tested on a physical phone.
 
 ## Upload key (back this up!)
 `~/keys/threenews-upload.jks` + `~/keys/threenews-upload.properties` (the passwords are inside the properties file), on Todd's Linux machine.

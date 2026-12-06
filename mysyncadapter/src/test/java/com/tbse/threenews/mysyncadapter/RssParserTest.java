@@ -46,6 +46,19 @@ public class RssParserTest {
     }
 
     @Test
+    public void findsMediaImagesEvenWithNamespaceAwareParser() throws Exception {
+        // android.util.Xml.newPullParser() has namespace processing on; the parser must still
+        // recognise media:thumbnail / media:content.
+        final KXmlParser nsParser = new KXmlParser();
+        nsParser.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
+        final List<Story> s = RssParser.parse(nsParser, new StringReader(feed(
+                "<item><title>A</title><link>https://example.com/a</link>"
+                        + "<media:content url=\"https://img.example.com/a.jpg\" medium=\"image\"/></item>")),
+                10, NOW);
+        assertEquals("https://img.example.com/a.jpg", s.get(0).imageUrl);
+    }
+
+    @Test
     public void skipsItemsWithoutTitleOrWebLinkAndDuplicates() throws Exception {
         final List<Story> s = parse(feed(
                 "<item><title>No link</title></item>"
@@ -86,6 +99,14 @@ public class RssParserTest {
     @Test(expected = XmlPullParserException.class)
     public void malformedXmlThrows() throws Exception {
         parse("<html><body>Service unavailable<p></body>", 10);
+    }
+
+    @Test
+    public void bbcThumbnailsAreUpgraded() {
+        assertEquals("https://ichef.bbci.co.uk/ace/standard/976/x/y.jpg",
+                RssParser.largerImage("https://ichef.bbci.co.uk/ace/standard/240/x/y.jpg"));
+        assertEquals("https://img.example.com/standard/240/a.jpg",
+                RssParser.largerImage("https://img.example.com/standard/240/a.jpg"));
     }
 
     @Test

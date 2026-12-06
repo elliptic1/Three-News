@@ -37,7 +37,7 @@ Three News is an independent app. It is not affiliated with, sponsored by or end
 ## Graphics (in this release)
 - icon-512.png: app icon, 512×512. Drawn in code with Pillow (tools/make_graphics.py). Not AI-generated, no outlet logos.
 - feature-graphic-1024x500.png: feature graphic, 1024×500. Same script and method.
-- phone-1 … phone-4 (1080×1920): screenshots captured from the app on an Android emulator.
+- phone-1 … phone-4 (1080×1920): captured from the release build on an Android 16 emulator. Chosen so no outlet logo appears; outlet names are plain text.
 
 ## Release notes (versionCode 1, versionName 1.0)
 First release: the top three headlines from BBC News, ABC News, Sky News, Ars Technica or WIRED, with a home-screen widget. Tap a story to read it on the publisher's site.

@@ -13,7 +13,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        view.setBackgroundColor(0xF2FFFFFF);
+        view.setBackgroundColor(0xFFFFFFFF);
     }
 
     @Override

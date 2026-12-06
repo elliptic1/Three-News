@@ -39,6 +39,7 @@ public class NewsStoryFragment extends Fragment {
         headlineTV.setText(headline);
         sourceTV.setText(attribution);
         sourceTV.setVisibility(View.VISIBLE);
+        v.findViewById(R.id.caption).setVisibility(View.VISIBLE);
         image.setContentDescription(headline);
         v.setContentDescription(getString(R.string.open_article_desc, headline, attribution));
         v.setClickable(true);
@@ -60,6 +61,7 @@ public class NewsStoryFragment extends Fragment {
         v.setClickable(false);
         ((TextView) v.findViewById(R.id.headline)).setText("");
         v.findViewById(R.id.source_line).setVisibility(View.GONE);
+        v.findViewById(R.id.caption).setVisibility(View.GONE);
         final ImageView image = v.findViewById(R.id.story_image);
         Picasso.get().cancelRequest(image);
         image.setImageResource(R.drawable.loading);

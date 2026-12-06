@@ -29,13 +29,15 @@ public final class RssParser {
     }
 
     /**
-     * @param parser   a fresh, non-namespace-aware pull parser
+     * @param parser   a fresh pull parser (namespace processing is switched off here so prefixed
+     *                 names like "media:thumbnail" are seen as-is; android.util.Xml turns it on)
      * @param input    the feed XML
      * @param max      maximum number of stories to return
      * @param nowSeconds fallback timestamp for items without a parseable pubDate
      */
     public static List<Story> parse(XmlPullParser parser, Reader input, int max, long nowSeconds)
             throws XmlPullParserException, IOException {
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false);
         parser.setInput(input);
         final List<Story> stories = new ArrayList<>();
         final Set<String> seen = new HashSet<>();
@@ -74,13 +76,21 @@ public final class RssParser {
                 final String headline = clean(title);
                 final String url = clean(link);
                 if (headline != null && isWebUrl(url) && seen.add(headline)) {
-                    stories.add(new Story(headline, url, isWebUrl(image) ? image : null,
+                    stories.add(new Story(headline, url, isWebUrl(image) ? largerImage(image) : null,
                             parsePubDateSeconds(pubDate, nowSeconds)));
                 }
             }
             event = parser.next();
         }
         return stories;
+    }
+
+    /** BBC feeds list 240px thumbnails; the same image is served at 976px, which suits the panes. */
+    static String largerImage(String url) {
+        if (url.startsWith("https://ichef.bbci.co.uk/") && url.contains("/standard/240/")) {
+            return url.replace("/standard/240/", "/standard/976/");
+        }
+        return url;
     }
 
     static boolean isWebUrl(String url) {
