@@ -1,37 +1,23 @@
 package com.tbse.threenews;
 
-import android.content.Context;
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.preference.PreferenceFragmentCompat;
 
-/**
- * Created by todd on 9/25/16 for the Android Nanodegree capstone project.
- */
-
 public class SettingsFragment extends PreferenceFragmentCompat {
-    @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        final Context contextThemeWrapper = new ContextThemeWrapper(getActivity(), R.style.Theme_Custom);
-        final LayoutInflater localInflater = inflater.cloneInContext(contextThemeWrapper);
-        return super.onCreateView(localInflater, container, savedInstanceState);
-    }
-
+    public static final String TAG = "settings";
 
     @Override
-    public void onViewCreated(View view, @Nullable Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        view.setPadding(300, 100, 300, 100);
+        view.setBackgroundColor(0xF2FFFFFF);
     }
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
-        addPreferencesFromResource(R.xml.preferences);
+        setPreferencesFromResource(R.xml.preferences, rootKey);
     }
-
 }

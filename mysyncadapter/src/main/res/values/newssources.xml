@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--
-        Source slugs. Each is index-aligned with newssourcesnames (display name)
-        and newsfeeds (RSS feed URL). All feeds are HTTPS and carry images.
-    -->
-    <string-array name="newssources">
+    <!-- Source slugs, index-aligned with newssourcesnames and newsfeeds. -->
+    <string-array name="newssources" translatable="false">
         <item>bbc</item>
         <item>abc</item>
-        <item>nbc</item>
-        <item>nyt</item>
-        <item>guardian</item>
+        <item>skynews</item>
         <item>arstechnica</item>
         <item>wired</item>
-        <item>skynews</item>
     </string-array>
 </resources>

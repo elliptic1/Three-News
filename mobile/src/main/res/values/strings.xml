@@ -1,31 +1,35 @@
 <resources>
     <string name="app_name">Three News</string>
-    <string name="refresh_button">Refresh News</string>
+    <string name="refresh_button">Refresh</string>
     <string name="settings_button">Settings</string>
-    <string name="app_settings">App Settings</string>
-    <string name="allow_mobile_data">Use Mobile Data</string>
-    <string name="allow_mobile_data_desc">Allow app to update news using mobile data</string>
+    <string name="source">Source</string>
+    <string name="news_source_title">News source</string>
+    <string name="data_usage">Data usage</string>
+    <string name="allow_mobile_data">Use mobile data</string>
+    <string name="allow_mobile_data_desc">Allow refreshing headlines over mobile data, not only Wi-Fi</string>
+    <string name="headlines_from">Top headlines from %1$s</string>
 
-    <string name="news_source">Select News Source</string>
+    <string name="gettinglatestnews">Getting the latest headlines…</string>
+    <string name="no_stories_message">No headlines to show yet.\n%1$s\n\nTap here to try again.</string>
+    <string name="refresh_failed_showing_saved">Couldn\'t refresh: %1$s Showing saved headlines.</string>
+    <string name="status_offline">You appear to be offline.</string>
+    <string name="cantupdatenewsondata">Mobile data use is turned off in Settings.</string>
+    <string name="status_no_stories">The feed returned no headlines.</string>
+    <string name="status_error">The news feed could not be reached.</string>
+    <string name="status_unknown">Tap Refresh to load headlines.</string>
+    <string name="no_browser">No browser app is installed to open this article.</string>
+    <string name="open_article_desc">%1$s. %2$s. Opens the article in your browser.</string>
 
-    <string name="cnn">CNN</string>
-    <string name="techcrunch">TechCrunch</string>
-    <string name="associatedpress">AP</string>
-    <string name="googlenews">Google News</string>
-    <string name="hackernews">Hacker News</string>
-    <string name="reuters">Reuters</string>
-    <string name="nyt">The New York Times</string>
-    <string name="washingtonpost">The Washington Post</string>
-    <string name="usatoday">USA Today</string>
-    <string name="time">Time</string>
-    <string name="save">Save</string>
-    <string name="gettinglatestnews">Getting the latest news…</string>
-    <string name="source_none">none</string>
-    <string name="appwidget_update_action">android.appwidget.action.APPWIDGET_UPDATE</string>
-    <string name="extra_headline">headline</string>
-    <string name="extra_image_url">imageUrl</string>
-    <string name="extra_ids">ids</string>
-    <string name="cantupdatenewsondata">Can\'t update news while on mobile data!</string>
-    <string name="loading">LOADING...</string>
-    <string name="main_image">Main image</string>
+    <string name="about_title">About</string>
+    <string name="about_message">Three News %1$s shows the top three headlines from the outlet you choose, using that outlet\'s public RSS feed. Tap a story to read it on the publisher\'s own website.\n\nThree News is an independent app. It is not affiliated with, sponsored by or endorsed by BBC News, ABC News, Sky News, Ars Technica, WIRED or any other news organization. Headlines, images and trademarks belong to their respective owners.\n\nNo account, no ads, no tracking.\n\nContact: elliptic1@gmail.com</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="contact_and_sources">Contact</string>
+    <string name="website_url" translatable="false">https://elliptic1.github.io/Three-News/</string>
+    <string name="privacy_policy_url" translatable="false">https://elliptic1.github.io/Three-News/privacy-policy.html</string>
+
+    <string name="widget_label">Three News headline</string>
+    <string name="widget_description">The top headline from your chosen outlet. Tap to read it on the publisher\'s site.</string>
+    <string name="widget_empty">Open Three News to load headlines</string>
+    <string name="loading">Loading…</string>
+    <string name="main_image">Headline image</string>
 </resources>

@@ -4,33 +4,35 @@ plugins {
 
 android {
     namespace 'com.tbse.threenews.mysyncadapter'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
-        minSdk 21
-        targetSdk 34
+        minSdk 23
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles 'consumer-rules.pro'
     }
     buildTypes {
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
 }
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'androidx.annotation:annotation:1.7.1'
-    implementation 'com.android.volley:volley:1.2.1'
-    implementation 'com.squareup.picasso:picasso:2.71828'
-    implementation 'joda-time:joda-time:2.12.7'
+    implementation 'androidx.annotation:annotation:1.9.1'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'joda-time:joda-time:2.14.0'
 
     testImplementation 'junit:junit:4.13.2'
-    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+    // Real XmlPullParser implementation for JVM unit tests (android.jar only has stubs).
+    testImplementation 'net.sf.kxml:kxml2:2.3.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
 }
