@@ -1,29 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/story_box"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:layout_margin="1dp"
+    android:background="@color/silver"
+    android:focusable="true"
+    android:foreground="?android:attr/selectableItemBackground">
 
     <ImageView
         android:id="@+id/story_image"
-        android:layout_width="wrap_content"
-        android:src="@drawable/loading"
-        android:layout_height="wrap_content"
-        android:layout_centerHorizontal="true"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:scaleType="centerCrop"
-        tools:ignore="ContentDescription" />
+        android:src="@drawable/loading"
+        android:importantForAccessibility="no" />
 
-    <TextView
-        android:id="@+id/headline"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:id="@+id/caption"
+        android:visibility="gone"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:layout_centerHorizontal="true"
-        android:background="@drawable/textborder"
-        android:padding="10dp"
-        android:textColor="#FFFFFF"
-        android:text="@string/loading"
-        android:textSize="16sp" />
+        android:layout_gravity="bottom"
+        android:background="@color/black_overlay"
+        android:orientation="vertical"
+        android:padding="10dp">
 
-</RelativeLayout>
+        <TextView
+            android:id="@+id/source_line"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/clouds"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/headline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="4"
+            android:textColor="@android:color/white"
+            android:textSize="16sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <PreferenceCategory android:title="@string/allow_mobile_data">
-        <CheckBoxPreference
-            android:summary="@string/allow_mobile_data_desc"
-            android:key="allow-mobile-data"
-            android:title="@string/allow_mobile_data" />
-    </PreferenceCategory>
-    <PreferenceCategory android:title="@string/news_source">
-
+    <PreferenceCategory android:title="@string/news_source_title">
         <ListPreference
-            android:key="news_source"
-            android:title="Source"
+            android:defaultValue="@string/default_source"
             android:entries="@array/newssourcesnames"
-            android:entryValues="@array/newssources" />
+            android:entryValues="@array/newssources"
+            android:key="@string/pref_news_source"
+            android:title="@string/source"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/data_usage">
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="@string/pref_allow_mobile_data"
+            android:summary="@string/allow_mobile_data_desc"
+            android:title="@string/allow_mobile_data" />
     </PreferenceCategory>
 
 </PreferenceScreen>

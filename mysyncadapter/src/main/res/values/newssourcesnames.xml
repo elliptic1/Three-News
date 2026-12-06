@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="newssourcesnames">
+    <!-- Plain-text attribution names (BBC requires the text "BBC News"). -->
+    <string-array name="newssourcesnames" translatable="false">
         <item>BBC News</item>
         <item>ABC News</item>
-        <item>NBC News</item>
-        <item>New York Times</item>
-        <item>The Guardian</item>
+        <item>Sky News</item>
         <item>Ars Technica</item>
         <item>WIRED</item>
-        <item>Sky News</item>
     </string-array>
 </resources>

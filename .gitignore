@@ -49,3 +49,8 @@ captures/
 /build
 /captures
 .externalNativeBuild
+
+# Upload keystore (never commit)
+*.jks
+*.keystore
+keystore.properties

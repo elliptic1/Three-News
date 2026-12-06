@@ -1,441 +1,239 @@
 package com.tbse.threenews;
 
-import android.accounts.Account;
-import android.annotation.SuppressLint;
-import android.app.AlarmManager;
-import android.app.PendingIntent;
-import android.app.ProgressDialog;
-import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
-import android.content.ContentResolver;
-import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.preference.PreferenceManager;
-import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.loader.app.LoaderManager;
-import androidx.loader.content.CursorLoader;
-import androidx.loader.content.Loader;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.preference.PreferenceManager;
+import androidx.work.WorkInfo;
+import androidx.work.WorkManager;
 
-import com.squareup.picasso.Picasso;
-import com.tbse.threenews.mysyncadapter.MySyncAdapter;
-import com.tbse.threenews.mysyncadapter.MyTransform;
-import com.tbse.threenews.mysyncadapter.NewsAlarmManager;
+import com.tbse.threenews.mysyncadapter.NewsRepository;
+import com.tbse.threenews.mysyncadapter.Sources;
 
-import java.util.Calendar;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.List;
 
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.CONTENT_URI;
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.DATE;
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.HEADLINE;
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.IMG;
+import static com.tbse.threenews.mysyncadapter.MyContentProvider.LINK;
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.PROJECTION;
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.SOURCE;
-import static com.tbse.threenews.mysyncadapter.MySyncAdapter.sourceToName;
-import static com.tbse.threenews.mysyncadapter.NewsAlarmManager.AUTHORITY;
+import static com.tbse.threenews.mysyncadapter.MyContentProvider._ID;
 
-/**
- * An example full-screen activity that shows and hides the system UI (i.e.
- * status bar and navigation/system bar) with user interaction.
- */
+/** Full-screen 3-pane view of the chosen outlet's top three headlines. */
 public class MainNewsActivity extends AppCompatActivity
-        implements LoaderManager.LoaderCallbacks<Cursor>,
-        SharedPreferences.OnSharedPreferenceChangeListener {
+        implements SharedPreferences.OnSharedPreferenceChangeListener {
 
-    private static final int AUTO_HIDE_DELAY_MILLIS = 1000;
-    private static final int UI_ANIMATION_DELAY = 300;
+    private final NewsStoryFragment[] fragments = new NewsStoryFragment[3];
+    private View progress;
+    private TextView statusText;
+    private int storyCount;
+    private boolean refreshing;
 
-    private boolean mVisible;
-    private int deviceWidth;
-    private int deviceHeight;
-    private Account account;
-    private final ExecutorService exService = Executors.newFixedThreadPool(10);
-    private ContentObserver contentObserver;
-    private Handler contentObserverHandler;
-    private final Handler mHideHandler = new Handler();
-    private ProgressDialog dialog;
-    private SettingsFragment settingsFragment;
-    private NewsStoryFragment[] fragments;
-    private View mContentView;
-    private AlarmManager alarmManager;
-    private PendingIntent alarmPendingIntent;
-    private Calendar calendar;
-    private Toolbar myToolbar;
-
-    /**
-     * Some older devices needs a small delay between UI widget updates
-     * and a change of the status and navigation bar.
-     */
-    private final Runnable mHidePart2Runnable = new Runnable() {
-        @SuppressLint("InlinedApi")
+    private final ContentObserver storiesObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override
-        public void run() {
-            // Delayed removal of status and navigation bar
-
-            // Note that some of these constants are new as of API 16 (Jelly Bean)
-            // and API 19 (KitKat). It is safe to use them, as they are inlined
-            // at compile-time and do nothing on earlier devices.
-            mContentView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LOW_PROFILE
-                    | View.SYSTEM_UI_FLAG_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+        public void onChange(boolean selfChange) {
+            render();
         }
     };
-    private final Runnable mShowPart2Runnable = new Runnable() {
-        @Override
-        public void run() {
-            // Delayed display of UI elements
-            ActionBar actionBar = getSupportActionBar();
-            if (actionBar != null) {
-                actionBar.show();
-            }
-        }
-    };
-
-    private final Runnable mHideRunnable = new Runnable() {
-        @Override
-        public void run() {
-            hide();
-        }
-    };
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_main_news);
 
-        final ThreeNewsApplication app = (ThreeNewsApplication) getApplicationContext();
-        deviceHeight = app.getDeviceHeight();
-        deviceWidth = app.getDeviceWidth();
+        final Toolbar toolbar = findViewById(R.id.my_toolbar);
+        setSupportActionBar(toolbar);
 
-        settingsFragment = new SettingsFragment();
-        fragments = new NewsStoryFragment[3];
-
-        calendar = Calendar.getInstance();
-        calendar.setTimeInMillis(System.currentTimeMillis());
-
-        account = MySyncAdapter.createSyncAccount(this);
-
-        contentObserverHandler = new Handler();
-
-        dialog = new ProgressDialog(this);
-        dialog.setMessage(getString(R.string.gettinglatestnews));
-        dialog.setIndeterminate(true);
-        getContentResolver().registerContentObserver(CONTENT_URI, false,
-                new ContentObserver(new Handler(Looper.getMainLooper())) {
-                    @Override
-                    public void onChange(boolean selfChange) {
-                        super.onChange(selfChange);
-                        if (dialog != null && dialog.isShowing()) {
-                            dialog.dismiss();
-                        }
-                    }
-                });
-
-        contentObserver = new MyContentObserver(contentObserverHandler);
-
-        mVisible = true;
-        mContentView = findViewById(R.id.fullscreen_content);
-
-        // Set up the user interaction to manually show or hide the system UI.
-        mContentView.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                toggle();
-            }
+        // targetSdk 35+ draws edge-to-edge: keep content clear of the system bars.
+        final View root = findViewById(R.id.root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
         });
 
-        final Intent intent = new Intent(this, NewsAlarmManager.class);
-        intent.setAction(getString(R.string.alarm_action_name));
-        alarmPendingIntent = PendingIntent.getBroadcast(this, 0, intent,
-                PendingIntent.FLAG_IMMUTABLE);
-        alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-
-        myToolbar = (Toolbar) findViewById(R.id.my_toolbar);
-        setSupportActionBar(myToolbar);
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        // Inflate the menu; this adds items to the action bar if it is present.
-        getMenuInflater().inflate(R.menu.menu, menu);
-        return true;
-    }
-
-    @Override
-    protected void onPostCreate(Bundle savedInstanceState) {
-        super.onPostCreate(savedInstanceState);
-
-        // Trigger the initial hide() shortly after the activity has been
-        // created, to briefly hint to the user that UI controls
-        // are available.
-        delayedHide(100);
+        progress = findViewById(R.id.progress);
+        statusText = findViewById(R.id.status_text);
+        statusText.setOnClickListener(v -> startRefresh());
 
         fragments[0] = (NewsStoryFragment) getSupportFragmentManager().findFragmentById(R.id.article_main);
         fragments[1] = (NewsStoryFragment) getSupportFragmentManager().findFragmentById(R.id.article_top_right);
         fragments[2] = (NewsStoryFragment) getSupportFragmentManager().findFragmentById(R.id.article_bot_right);
 
-        dialog.show();
-        if (!MySyncAdapter.shouldGetNews(this)) {
-//            Toast.makeText(this,
-//                    "Can't update news while on mobile data!", Toast.LENGTH_LONG).show();
-            dialog.dismiss();
-        } else {
-            ContentResolver.requestSync(account, AUTHORITY, MySyncAdapter.getSettingsBundle());
+        WorkManager.getInstance(this).getWorkInfosForUniqueWorkLiveData(RefreshScheduler.UNIQUE_NOW)
+                .observe(this, this::onRefreshWork);
+
+        if (savedInstanceState == null) {
+            startRefresh();
         }
     }
 
     @Override
-    public Loader<Cursor> onCreateLoader(int id, Bundle args) {
-        return new CursorLoader(MainNewsActivity.this, CONTENT_URI, PROJECTION, null, null, null);
+    protected void onStart() {
+        super.onStart();
+        getContentResolver().registerContentObserver(CONTENT_URI, true, storiesObserver);
+        PreferenceManager.getDefaultSharedPreferences(this).registerOnSharedPreferenceChangeListener(this);
+        render();
     }
 
     @Override
-    public void onLoadFinished(Loader<Cursor> loader, Cursor data) {
-
+    protected void onStop() {
+        getContentResolver().unregisterContentObserver(storiesObserver);
+        PreferenceManager.getDefaultSharedPreferences(this).unregisterOnSharedPreferenceChangeListener(this);
+        super.onStop();
     }
 
-    @Override
-    public void onLoaderReset(Loader<Cursor> loader) {
-
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        PreferenceManager.getDefaultSharedPreferences(this)
-                .registerOnSharedPreferenceChangeListener(this);
-        ((ThreeNewsApplication) getApplicationContext()).setShouldRun(true);
-        getContentResolver().registerContentObserver(CONTENT_URI, false, contentObserver);
-
-        calendar.setTimeInMillis(System.currentTimeMillis());
-        alarmManager.setRepeating(AlarmManager.RTC, calendar.getTimeInMillis(),
-                1000 * 60, alarmPendingIntent);
-    }
-
-    @Override
-    protected void onPause() {
-        PreferenceManager.getDefaultSharedPreferences(this)
-                .unregisterOnSharedPreferenceChangeListener(this);
-        ((ThreeNewsApplication) getApplicationContext()).setShouldRun( numberOfWidgets() > 0 );
-        getContentResolver().unregisterContentObserver(contentObserver);
-        alarmManager.cancel(alarmPendingIntent);
-        super.onPause();
-    }
-
-    @Override
-    public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, final String key) {
-        if (key.equals(getString(R.string.pref_allow_mobile_data))) {
+    private void onRefreshWork(List<WorkInfo> infos) {
+        if (infos == null || infos.isEmpty()) {
             return;
         }
-        final String source = sharedPreferences.getString(key, getString(R.string.source_none));
-        if (!source.equals(getString(R.string.source_none))) {
-            final Context context = this;
-            final Runnable runnable =
-                    new Runnable() {
-                @Override
-                public void run() {
-                    MySyncAdapter.startRequestForSource(context, source);
-                }
-            };
-            exService.submit(runnable);
+        final WorkInfo info = infos.get(0);
+        final boolean running = !info.getState().isFinished();
+        if (refreshing && !running) {
+            // A refresh just finished: tell the user if it failed but we still show saved stories.
+            final NewsRepository.Status status = NewsRepository.lastStatus(this);
+            if (status != NewsRepository.Status.OK && storyCount > 0) {
+                Toast.makeText(this, getString(R.string.refresh_failed_showing_saved,
+                        getString(messageFor(status))), Toast.LENGTH_LONG).show();
+            }
         }
+        refreshing = running;
+        render();
+    }
 
-        getSupportFragmentManager().beginTransaction().remove(settingsFragment).commit();
+    private void render() {
+        storyCount = 0;
+        try (Cursor c = getContentResolver().query(CONTENT_URI, PROJECTION, null, null, _ID + " ASC")) {
+            for (int i = 0; i < 3; i++) {
+                if (fragments[i] == null) {
+                    continue;
+                }
+                if (c != null && c.moveToPosition(i)) {
+                    final String source = c.getString(c.getColumnIndexOrThrow(SOURCE));
+                    fragments[i].bind(
+                            c.getString(c.getColumnIndexOrThrow(HEADLINE)),
+                            StoryLinks.attribution(Sources.displayName(this, source),
+                                    c.getLong(c.getColumnIndexOrThrow(DATE))),
+                            c.getString(c.getColumnIndexOrThrow(IMG)),
+                            c.getString(c.getColumnIndexOrThrow(LINK)));
+                    storyCount++;
+                } else {
+                    fragments[i].clear();
+                }
+            }
+        }
+        progress.setVisibility(refreshing && storyCount == 0 ? View.VISIBLE : View.GONE);
+        if (storyCount == 0 && !refreshing) {
+            statusText.setText(getString(R.string.no_stories_message,
+                    getString(messageFor(NewsRepository.lastStatus(this)))));
+            statusText.setVisibility(View.VISIBLE);
+        } else if (storyCount == 0) {
+            statusText.setText(R.string.gettinglatestnews);
+            statusText.setVisibility(View.VISIBLE);
+        } else {
+            statusText.setVisibility(View.GONE);
+        }
+        final String name = Sources.displayName(this, Sources.selectedSource(this));
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(getString(R.string.app_name));
+            getSupportActionBar().setSubtitle(getString(R.string.headlines_from, name));
+        }
+    }
+
+    private static int messageFor(NewsRepository.Status status) {
+        switch (status) {
+            case OFFLINE:
+                return R.string.status_offline;
+            case MOBILE_DATA_OFF:
+                return R.string.cantupdatenewsondata;
+            case NO_STORIES:
+                return R.string.status_no_stories;
+            case ERROR:
+                return R.string.status_error;
+            default:
+                return R.string.status_unknown;
+        }
     }
 
     @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && settingsFragment.isAdded()) {
-            getSupportFragmentManager().beginTransaction().remove(settingsFragment).commit();
-            delayedHide(AUTO_HIDE_DELAY_MILLIS);
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu, menu);
+        return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        int id = item.getItemId();
+        final int id = item.getItemId();
         if (id == R.id.action_settings) {
             launchSettings();
             return true;
-        } else if (id == R.id.action_favorite) {
+        } else if (id == R.id.action_refresh) {
             startRefresh();
+            return true;
+        } else if (id == R.id.action_about) {
+            showAbout();
             return true;
         }
         return super.onOptionsItemSelected(item);
     }
 
-    public int[] getAppWidgetIds() {
-        return AppWidgetManager
-                .getInstance(this)
-                .getAppWidgetIds(new ComponentName(this, MyAppWidget.class));
-    }
-
-    private class MyContentObserver extends ContentObserver {
-
-        MyContentObserver(Handler handler) {
-            super(handler);
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+        if (key == null) {
+            return;
         }
-
-        @Override
-        public void onChange(boolean selfChange) {
-            super.onChange(selfChange);
-            final Cursor c = getContentResolver().query(
-                    CONTENT_URI, PROJECTION, null, null, DATE + " DESC");
-            for (int story_id = 0; story_id < 3; story_id++) {
-                if (c != null && c.moveToPosition(story_id)) {
-                    final String img = c.getString(c.getColumnIndex(IMG));
-                    final String source = c.getString(c.getColumnIndex(SOURCE));
-                    final String headline = c.getString(c.getColumnIndex(HEADLINE));
-
-                    final View view = fragments[story_id].getView();
-
-                    if (view == null) {
-                        continue;
-                    }
-
-                    final TextView headlineTV = (TextView) view.findViewById(R.id.headline);
-                    final ImageView storyImage = (ImageView) view.findViewById(R.id.story_image);
-
-                    storyImage.setContentDescription(headline);
-
-                    final MyTransform myTransform;
-                    if (story_id == 0) {
-                        myTransform = new MyTransform(deviceWidth * 0.618f, 1.0f * deviceHeight);
-                    } else {
-                        myTransform = new MyTransform(deviceWidth * 0.382f, deviceHeight / 2.0f);
-                    }
-
-                    Picasso.get()
-                            .load(img)
-                            .placeholder(R.drawable.loading)
-                            .transform(myTransform)
-                            .into(storyImage);
-
-                    if (story_id == 0) {
-                        headlineTV.setText(sourceToName.get(source) + ": " + headline);
-
-                        final Intent intent = new Intent(getApplicationContext(), MyAppWidget.class);
-                        intent.setAction(getString(R.string.appwidget_update_action));
-                        intent.putExtra(getString(R.string.extra_headline), headline);
-                        intent.putExtra(getString(R.string.extra_image_url), img);
-                        intent.putExtra(getString(R.string.extra_ids), getAppWidgetIds());
-                        sendBroadcast(intent);
-                    } else {
-                        headlineTV.setText(headline);
-                    }
-                }
-            }
-
-            if (c != null) {
-                c.close();
-            }
-
+        if (key.equals(getString(R.string.pref_allow_mobile_data))) {
+            RefreshScheduler.schedulePeriodic(this);
+        } else if (key.equals(getString(R.string.pref_news_source))) {
+            getSupportFragmentManager().popBackStack(SettingsFragment.TAG,
+                    androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
+            startRefresh();
         }
-
-    }
-
-    private void toggle() {
-        if (mVisible) {
-            hide();
-        } else {
-            show();
-        }
-    }
-
-    private void hide() {
-        // Hide UI first
-        final ActionBar actionBar = getSupportActionBar();
-        if (actionBar != null) {
-            actionBar.hide();
-        }
-        mVisible = false;
-
-        // Schedule a runnable to remove the status and navigation bar after a delay
-        mHideHandler.removeCallbacks(mShowPart2Runnable);
-        mHideHandler.postDelayed(mHidePart2Runnable, UI_ANIMATION_DELAY);
-    }
-
-    private int getNavigationBarHeight(Context context, int orientation) {
-        final Resources resources = context.getResources();
-
-        final int id = resources.getIdentifier(
-                orientation == Configuration.ORIENTATION_PORTRAIT
-                        ? "navigation_bar_height"
-                        : "navigation_bar_height_landscape", "dimen", "android");
-        if (id > 0) {
-            return resources.getDimensionPixelSize(id);
-        }
-        return 0;
-    }
-
-    /**
-     * Schedules a call to hide() in [delay] milliseconds, canceling any
-     * previously scheduled calls.
-     */
-    private void delayedHide(int delayMillis) {
-        mHideHandler.removeCallbacks(mHideRunnable);
-        mHideHandler.postDelayed(mHideRunnable, delayMillis);
     }
 
     private void launchSettings() {
+        if (getSupportFragmentManager().findFragmentByTag(SettingsFragment.TAG) != null) {
+            return;
+        }
         getSupportFragmentManager().beginTransaction()
-                .replace(android.R.id.content, settingsFragment)
+                .replace(R.id.settings_container, new SettingsFragment(), SettingsFragment.TAG)
+                .addToBackStack(SettingsFragment.TAG)
                 .commit();
     }
 
     private void startRefresh() {
-        dialog.show();
-        if (!MySyncAdapter.shouldGetNews(this)) {
-            Toast.makeText(this,
-                    R.string.cantupdatenewsondata, Toast.LENGTH_LONG).show();
-            dialog.dismiss();
-        } else {
-            ContentResolver.requestSync(MySyncAdapter.createSyncAccount(this),
-                    AUTHORITY, MySyncAdapter.getSettingsBundle());
-        }
+        refreshing = true;
+        render();
+        RefreshScheduler.refreshNow(this);
     }
 
-    @SuppressLint("InlinedApi")
-    private void show() {
-        // Show the system bar
-        mContentView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        mVisible = true;
-
-        // Schedule a runnable to display UI elements after a delay
-        mHideHandler.removeCallbacks(mHidePart2Runnable);
-        mHideHandler.postDelayed(mShowPart2Runnable, UI_ANIMATION_DELAY);
+    private void showAbout() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.about_title)
+                .setMessage(getString(R.string.about_message, BuildConfig.VERSION_NAME))
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.privacy_policy,
+                        (d, w) -> StoryLinks.open(this, getString(R.string.privacy_policy_url)))
+                .setNegativeButton(R.string.contact_and_sources,
+                        (d, w) -> StoryLinks.open(this, getString(R.string.website_url)))
+                .show();
     }
-
-    private int numberOfWidgets() {
-        return AppWidgetManager.getInstance(this)
-                .getAppWidgetIds(new ComponentName(this, MyAppWidget.class))
-                .length;
-    }
-
 }

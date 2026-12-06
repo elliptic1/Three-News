@@ -1,72 +1,90 @@
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
-    tools:context="com.tbse.threenews.MainNewsActivity">
+    android:background="@color/midnight_blue"
+    android:orientation="vertical">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/my_toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/midnight_blue"
+        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+        app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
+        app:subtitleTextColor="@color/clouds"
+        app:titleTextColor="@android:color/white" />
 
-        <androidx.appcompat.widget.Toolbar
-            android:id="@+id/my_toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:layout_marginTop="24dp"
-            android:background="?attr/colorPrimary"
-            android:elevation="4dp"
-            android:paddingEnd="44dp"
-            android:theme="@style/ThemeOverlay.AppCompat.ActionBar"
-            app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
-            tools:ignore="RtlSymmetry" />
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <LinearLayout
-        android:id="@+id/fullscreen_content"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#bdc3c7"
-        android:baselineAligned="false"
-        android:keepScreenOn="true"
-        android:orientation="horizontal"
-        android:weightSum="1000">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <fragment
-            android:id="@+id/article_main"
-            android:name="com.tbse.threenews.NewsStoryFragment"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="618"
-            tools:layout="@layout/news_story_fragment" />
-
+        <!-- Portrait: lead story on top, two smaller stories side by side below. -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="382"
+            android:baselineAligned="false"
             android:orientation="vertical"
-            android:weightSum="2">
+            android:weightSum="1000">
 
-            <fragment
-                android:id="@+id/article_top_right"
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/article_main"
                 android:name="com.tbse.threenews.NewsStoryFragment"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
-                tools:ignore="NestedWeights"
-                tools:layout="@layout/news_story_fragment" />
+                android:layout_weight="618" />
 
-            <fragment
-                android:id="@+id/article_bot_right"
-                android:name="com.tbse.threenews.NewsStoryFragment"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
-                tools:layout="@layout/news_story_fragment" />
+                android:layout_weight="382"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
+                <androidx.fragment.app.FragmentContainerView
+                    android:id="@+id/article_top_right"
+                    android:name="com.tbse.threenews.NewsStoryFragment"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1" />
+
+                <androidx.fragment.app.FragmentContainerView
+                    android:id="@+id/article_bot_right"
+                    android:name="com.tbse.threenews.NewsStoryFragment"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1" />
+            </LinearLayout>
         </LinearLayout>
 
-    </LinearLayout>
+        <ProgressBar
+            android:id="@+id/progress"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:visibility="gone" />
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+        <TextView
+            android:id="@+id/status_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginTop="72dp"
+            android:background="@drawable/textborder"
+            android:gravity="center"
+            android:maxWidth="420dp"
+            android:padding="16dp"
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/settings_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
+</LinearLayout>
+

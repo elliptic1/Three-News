@@ -26,7 +26,7 @@ public class MyContentProvider extends ContentProvider {
     private NewsDatabaseHelper newsDatabaseHelper;
     private static final String DBNAME = "newsdb";
     private static final String TABLENAME = "news";
-    private static final int DBVERSION = 7;
+    private static final int DBVERSION = 8;
     private SQLiteDatabase db;
     private static final String PROVIDER_NAME = "com.tbse.threenews.provider";
     private static final String URL = "content://" + PROVIDER_NAME + "/news";
@@ -108,6 +108,34 @@ public class MyContentProvider extends ContentProvider {
         }
         Log.e(TAG, "Failed to add record: " + uri);
         throw new SQLiteException("Failed to add record: " + uri);
+    }
+
+    /**
+     * Replaces ALL stored stories with {@code values} in one transaction and sends a single change
+     * notification, so observers never see a half-written set. Only {@link #CONTENT_URI} is accepted.
+     */
+    @Override
+    public int bulkInsert(@NonNull Uri uri, @NonNull ContentValues[] values) {
+        if (sUriMatcher.match(uri) != NEWS) {
+            throw new IllegalArgumentException("Unknown URI " + uri);
+        }
+        int count = 0;
+        db.beginTransaction();
+        try {
+            db.delete(TABLENAME, null, null);
+            for (ContentValues v : values) {
+                if (db.insert(TABLENAME, null, v) > 0) {
+                    count++;
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        if (getContext() != null) {
+            getContext().getContentResolver().notifyChange(CONTENT_URI, null);
+        }
+        return count;
     }
 
     @Override

@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- RSS feed URLs, index-aligned with newssources / newssourcesnames. -->
+    <!--
+        RSS feed URLs, index-aligned with newssources / newssourcesnames.
+        Outlets were kept only if their published feed terms allow (or do not restrict) display of
+        headline + image + link in a third-party reader. NYT, NBC News and The Guardian were removed
+        in 2026: their feed terms limit use to personal, non-commercial use by individuals.
+    -->
     <string-array name="newsfeeds" translatable="false">
         <item>https://feeds.bbci.co.uk/news/rss.xml</item>
         <item>https://abcnews.go.com/abcnews/topstories</item>
-        <item>https://feeds.nbcnews.com/nbcnews/public/news</item>
-        <item>https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml</item>
-        <item>https://www.theguardian.com/world/rss</item>
+        <item>https://feeds.skynews.com/feeds/rss/world.xml</item>
         <item>https://feeds.arstechnica.com/arstechnica/index</item>
         <item>https://www.wired.com/feed/rss</item>
-        <item>https://feeds.skynews.com/feeds/rss/world.xml</item>
     </string-array>
 </resources>
