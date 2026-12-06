@@ -18,6 +18,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
@@ -45,6 +46,7 @@ public class MainNewsActivity extends AppCompatActivity
     private TextView statusText;
     private int storyCount;
     private boolean refreshing;
+    private AlertDialog aboutDialog;
 
     private final ContentObserver storiesObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override
@@ -72,7 +74,13 @@ public class MainNewsActivity extends AppCompatActivity
 
         progress = findViewById(R.id.progress);
         statusText = findViewById(R.id.status_text);
-        statusText.setOnClickListener(v -> startRefresh());
+        statusText.setOnClickListener(v -> refreshFromUser());
+        getSupportFragmentManager().addOnBackStackChangedListener(() -> {
+            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)
+                    && aboutDialog == null) {
+                logCurrentScreen();
+            }
+        });
 
         fragments[0] = (NewsStoryFragment) getSupportFragmentManager().findFragmentById(R.id.article_main);
         fragments[1] = (NewsStoryFragment) getSupportFragmentManager().findFragmentById(R.id.article_top_right);
@@ -83,6 +91,22 @@ public class MainNewsActivity extends AppCompatActivity
 
         if (savedInstanceState == null) {
             startRefresh();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        logCurrentScreen();
+    }
+
+    private void logCurrentScreen() {
+        if (aboutDialog != null) {
+            UsageAnalytics.screen(this, "about", "AboutDialog");
+        } else if (getSupportFragmentManager().findFragmentByTag(SettingsFragment.TAG) != null) {
+            UsageAnalytics.screen(this, "settings", "SettingsFragment");
+        } else {
+            UsageAnalytics.screen(this, "headlines", "MainNewsActivity");
         }
     }
 
@@ -133,7 +157,8 @@ public class MainNewsActivity extends AppCompatActivity
                             StoryLinks.attribution(Sources.displayName(this, source),
                                     c.getLong(c.getColumnIndexOrThrow(DATE))),
                             c.getString(c.getColumnIndexOrThrow(IMG)),
-                            c.getString(c.getColumnIndexOrThrow(LINK)));
+                            c.getString(c.getColumnIndexOrThrow(LINK)),
+                            source);
                     storyCount++;
                 } else {
                     fragments[i].clear();
@@ -186,7 +211,7 @@ public class MainNewsActivity extends AppCompatActivity
             launchSettings();
             return true;
         } else if (id == R.id.action_refresh) {
-            startRefresh();
+            refreshFromUser();
             return true;
         } else if (id == R.id.action_about) {
             showAbout();
@@ -225,8 +250,13 @@ public class MainNewsActivity extends AppCompatActivity
         RefreshScheduler.refreshNow(this);
     }
 
+    private void refreshFromUser() {
+        UsageAnalytics.event(this, "refresh");
+        startRefresh();
+    }
+
     private void showAbout() {
-        new AlertDialog.Builder(this)
+        aboutDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.about_title)
                 .setMessage(getString(R.string.about_message, BuildConfig.VERSION_NAME))
                 .setPositiveButton(android.R.string.ok, null)
@@ -235,5 +265,12 @@ public class MainNewsActivity extends AppCompatActivity
                 .setNegativeButton(R.string.contact_and_sources,
                         (d, w) -> StoryLinks.open(this, getString(R.string.website_url)))
                 .show();
+        logCurrentScreen();
+        aboutDialog.setOnDismissListener(dialog -> {
+            aboutDialog = null;
+            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+                logCurrentScreen();
+            }
+        });
     }
 }

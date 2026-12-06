@@ -1,6 +1,6 @@
 # Play Console answers: Three News (copy/paste, in the order Play Console asks)
 
-Package: **com.tbse.threenews** · versionCode **1** · versionName **1.0**
+Package: **com.tbse.threenews** · versionCode **2** · versionName **1.1**
 Developer contact email: **elliptic1@gmail.com**
 
 ---
@@ -52,10 +52,11 @@ Developer contact email: **elliptic1@gmail.com**
 - **My app is not a publicly available COVID-19 contact tracing or status app.**
 
 ### Data safety
-- **Does your app collect or share any of the required user data types?** **No**
-- **Is all of the user data collected by your app encrypted in transit?** (only asked if Yes above) – N/A. All feeds are fetched over HTTPS anyway.
-- **Do you provide a way for users to request that their data is deleted?** N/A (nothing is collected; uninstalling removes local data)
-- Explanation, if a free-text box appears: "Three News has no accounts, ads, analytics or SDKs that collect data. It downloads public RSS feeds and images directly from the chosen news outlet over HTTPS and stores headlines and settings only on the device. No data is sent to the developer or to anyone else."
+- **Does your app collect or share any of the required user data types?** **Yes**
+- **App activity → App interactions** and **Device or other IDs → Device or other IDs** (Firebase app-instance ID). Collected for Analytics, required, and retained beyond the request. Google processes this data as an analytics service provider.
+- **Location → Approximate location.** Google Analytics derives approximate geography from IP addresses by default. Declare it as collected for Analytics, required and non-ephemeral if geography is enabled on the Android stream.
+- **Is all collected data encrypted in transit?** Yes.
+- **Can users request deletion?** No. The app has no accounts or analytics deletion mechanism.
 
 ### Government apps
 - **Is your app developed by or on behalf of a government?** No
@@ -67,7 +68,7 @@ Developer contact email: **elliptic1@gmail.com**
 - **My app does not have any health features.**
 
 ### Advertising ID
-- **Does your app use advertising ID?** No (the app has no ads or analytics, and AD_ID is not in the manifest).
+- **Does your app use advertising ID?** No. The app removes the `AD_ID` permission and disables Advertising ID collection.
 
 ### Permissions declared in the manifest (for reference, no declaration form needed)
 - `INTERNET` – download RSS feeds and images
@@ -99,14 +100,14 @@ Developer contact email: **elliptic1@gmail.com**
 - **Countries:** all available (or start with United States / United Kingdom)
 
 ## 6. Release (Production, or Internal testing first)
-- **Upload:** com.tbse.threenews-1.0.aab (versionCode 1, versionName 1.0, targetSdk 36, minSdk 23)
+- **Upload:** com.tbse.threenews-2.aab (versionCode 2, versionName 1.1, targetSdk 36, minSdk 23)
 - **Play App Signing:** accept the default (Google manages the app signing key; ours is the upload key)
-- **Release name:** 1.0
+- **Release name:** 1.1
 - **Release notes (en-US):**
-  First release: the top three headlines from BBC News, ABC News, Sky News, Ars Technica or WIRED, with a home-screen widget. Tap a story to read it on the publisher's site.
+  Added anonymous usage analytics to help us improve Three News.
 
 ## Testing done (for reference)
-Release build (R8) installed on an Android 16 / API 36 emulator. Checked: launch, 3-pane layout in portrait and landscape, all 5 sources load with images, tapping a story or the widget opens the article in the browser, settings and source change, About links, widget placed on the home screen showing the top headline, offline with saved stories (toast), fresh install while offline (clear message), and automatic recovery when the network returns. Not tested on a physical phone.
+For version 1.0, the release build (R8) was installed on an Android 16 / API 36 emulator. Checked: launch, 3-pane layout in portrait and landscape, all 5 sources load with images, tapping a story or the widget opens the article in the browser, settings and source change, About links, widget placed on the home screen showing the top headline, offline with saved stories (toast), fresh install while offline (clear message), and automatic recovery when the network returns.
 
 ## Upload key (back this up!)
 `~/keys/threenews-upload.jks` + `~/keys/threenews-upload.properties` (the passwords are inside the properties file), on Todd's Linux machine.
