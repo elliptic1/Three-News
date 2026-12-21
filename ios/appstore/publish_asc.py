@@ -179,9 +179,15 @@ def ipa_identity(ipa):
 def setup_price_and_availability(api, app):
     app_path = f"/v1/apps/{app}"
     schedule = api.read(f"{app_path}/appPriceSchedule")
-    manual_prices = [] if schedule is None else list(api.pages(
-        f"/v1/appPriceSchedules/{schedule['id']}/manualPrices", {"include": "appPricePoint"},
-    ))
+    manual_prices = []
+    if schedule is not None:
+        try:
+            manual_prices = list(api.pages(
+                f"/v1/appPriceSchedules/{schedule['id']}/manualPrices", {"include": "appPricePoint"},
+            ))
+        except ASCError as error:  # a new app can have a schedule stub with no prices yet
+            if error.status != 404:
+                raise
     if not any(page["data"] for page in manual_prices):
         points = api.all(f"{app_path}/appPricePoints", territory="USA")
         free = next((point for point in points if float(point["attributes"]["customerPrice"]) == 0), None)
