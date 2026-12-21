@@ -46,3 +46,4 @@ Firebase config, plus a Google Play service account with release access for
 | `THREENEWS_KEY_PASSWORD` | Upload signing property `keyPassword` |
 | `THREENEWS_FIREBASE_CONFIG_JSON` | Three News `google-services.json` |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Google Play service account key JSON |
+| `NTFY_TOPIC` (optional) | Three News notification topic on `ntfy.mininews.app` |
