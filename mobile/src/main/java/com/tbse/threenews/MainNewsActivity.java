@@ -9,8 +9,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -31,10 +33,11 @@ import androidx.work.WorkManager;
 import com.tbse.threenews.mysyncadapter.NewsRepository;
 import com.tbse.threenews.mysyncadapter.Sources;
 
+import java.util.Calendar;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.CONTENT_URI;
+import static com.tbse.threenews.mysyncadapter.MyContentProvider.DATE;
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.HEADLINE;
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.IMG;
 import static com.tbse.threenews.mysyncadapter.MyContentProvider.LINK;
@@ -46,12 +49,19 @@ import static com.tbse.threenews.mysyncadapter.MyContentProvider._ID;
 public class MainNewsActivity extends AppCompatActivity
         implements SharedPreferences.OnSharedPreferenceChangeListener {
 
-    private static final long AMBIENT_REFRESH_INTERVAL = TimeUnit.MINUTES.toMillis(5);
+    private static final long MENU_IDLE_TIMEOUT = 5_000L;
+    private static final long ONE_MINUTE = 60_000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final NewsStoryFragment[] fragments = new NewsStoryFragment[3];
     private View progress;
     private View menuButton;
+    private View menuAnchor;
+    private View storyPanes;
+    private View nightOverlay;
+    private SharedPreferences prefs;
+    private boolean resumed;
+    private PopupMenu newsPopup;
     private View settingsContainer;
     private TextView statusText;
     private int storyCount;
@@ -65,9 +75,22 @@ public class MainNewsActivity extends AppCompatActivity
             if (!refreshing) {
                 startRefresh();
             }
-            handler.postDelayed(this, AMBIENT_REFRESH_INTERVAL);
+            scheduleAmbientRefresh();
         }
     };
+
+    private final Runnable updateTime = new Runnable() {
+        @Override
+        public void run() {
+            updateNightDimming();
+            for (NewsStoryFragment fragment : fragments) {
+                fragment.updateStoryAge();
+            }
+            handler.postDelayed(this, ONE_MINUTE - System.currentTimeMillis() % ONE_MINUTE);
+        }
+    };
+
+    private final Runnable fadeMenu = this::fadeMenuButton;
 
     private final ContentObserver storiesObserver = new ContentObserver(handler) {
         @Override
@@ -80,7 +103,7 @@ public class MainNewsActivity extends AppCompatActivity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        prefs = PreferenceManager.getDefaultSharedPreferences(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             final WindowManager.LayoutParams attributes = getWindow().getAttributes();
             attributes.layoutInDisplayCutoutMode =
@@ -91,7 +114,17 @@ public class MainNewsActivity extends AppCompatActivity
         progress = findViewById(R.id.progress);
         statusText = findViewById(R.id.status_text);
         statusText.setOnClickListener(v -> refreshFromUser());
+        menuAnchor = findViewById(R.id.news_menu_anchor);
+        storyPanes = findViewById(R.id.story_panes);
+        nightOverlay = findViewById(R.id.night_overlay);
         menuButton = findViewById(R.id.news_menu);
+        menuButton.setOnFocusChangeListener((view, focused) -> {
+            if (focused) {
+                updateMenuButton();
+            } else if (menuButton.getVisibility() == View.VISIBLE) {
+                scheduleMenuFade();
+            }
+        });
         menuButton.setOnClickListener(v -> showNewsMenu());
         settingsContainer = findViewById(R.id.settings_container);
 
@@ -128,12 +161,16 @@ public class MainNewsActivity extends AppCompatActivity
         final Insets settings = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars()
                 | WindowInsetsCompat.Type.displayCutout());
 
+        final Insets bars = prefs.getBoolean(NewsSettings.IMMERSIVE, true)
+                ? Insets.NONE : insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars());
+        storyPanes.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+
         final boolean rtl = root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         final int margin = getResources().getDimensionPixelSize(R.dimen.news_menu_margin);
-        final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) menuButton.getLayoutParams();
+        final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) menuAnchor.getLayoutParams();
         params.topMargin = margin + controls.top;
         params.setMarginEnd(margin + (rtl ? controls.left : controls.right));
-        menuButton.setLayoutParams(params);
+        menuAnchor.setLayoutParams(params);
         settingsContainer.setPadding(settings.left, settings.top, settings.right, settings.bottom);
 
         final boolean landscape =
@@ -142,30 +179,114 @@ public class MainNewsActivity extends AppCompatActivity
             final boolean leftEdge = !landscape || ((i == 0) != rtl);
             final boolean rightEdge = !landscape || !leftEdge;
             final boolean bottomEdge = i == 2 || (landscape && i == 0);
-            fragments[i].setCaptionInsets(Insets.of(leftEdge ? cutout.left : 0, 0,
-                    rightEdge ? cutout.right : 0, bottomEdge ? cutout.bottom : 0));
+            fragments[i].setCaptionInsets(Insets.of(leftEdge ? Math.max(0, cutout.left - bars.left) : 0,
+                    0, rightEdge ? Math.max(0, cutout.right - bars.right) : 0,
+                    bottomEdge ? Math.max(0, cutout.bottom - bars.bottom) : 0));
         }
     }
 
+    private SettingsFragment settingsFragment() {
+        return (SettingsFragment) getSupportFragmentManager().findFragmentByTag(SettingsFragment.TAG);
+    }
+
     private void updateDisplayMode() {
-        final boolean settingsOpen =
-                getSupportFragmentManager().findFragmentByTag(SettingsFragment.TAG) != null;
+        final boolean settingsOpen = settingsFragment() != null;
         final WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         controller.setSystemBarsBehavior(
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         controller.setAppearanceLightStatusBars(settingsOpen);
         controller.setAppearanceLightNavigationBars(settingsOpen);
-        menuButton.setVisibility(settingsOpen ? View.GONE : View.VISIBLE);
         settingsContainer.setBackgroundColor(settingsOpen ? 0xFFFFFFFF : 0x00000000);
         settingsContainer.setClickable(settingsOpen);
-        findViewById(R.id.story_panes).setImportantForAccessibility(settingsOpen
-                ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-        if (settingsOpen) {
+        final int accessibility = settingsOpen ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;
+        storyPanes.setVisibility(settingsOpen ? View.INVISIBLE : View.VISIBLE);
+        statusText.setImportantForAccessibility(accessibility);
+        progress.setImportantForAccessibility(accessibility);
+        if (settingsOpen || !prefs.getBoolean(NewsSettings.IMMERSIVE, true)) {
             controller.show(WindowInsetsCompat.Type.systemBars());
         } else {
             controller.hide(WindowInsetsCompat.Type.systemBars());
+        }
+        ViewCompat.requestApplyInsets(findViewById(R.id.root));
+        updateKeepScreenOn();
+        updateMenuButton();
+        updateNightDimming();
+        updateStoryDisplay();
+    }
+
+    private void updateKeepScreenOn() {
+        if (prefs.getBoolean(NewsSettings.KEEP_SCREEN_ON, true)) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+    }
+
+    private void updateNightDimming() {
+        final int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        final boolean dim = settingsFragment() == null && prefs.getBoolean(NewsSettings.NIGHT_DIM, false)
+                && NewsSettings.isNightHour(hour,
+                        NewsSettings.hour(prefs.getString(NewsSettings.NIGHT_START, "22"), 22),
+                        NewsSettings.hour(prefs.getString(NewsSettings.NIGHT_END, "7"), 7));
+        final float brightness = dim ? 0.12f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        final WindowManager.LayoutParams attributes = getWindow().getAttributes();
+        if (attributes.screenBrightness != brightness) {
+            attributes.screenBrightness = brightness;
+            getWindow().setAttributes(attributes);
+        }
+        nightOverlay.setVisibility(dim ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateStoryDisplay() {
+        final boolean animate = resumed && settingsFragment() == null;
+        for (NewsStoryFragment fragment : fragments) {
+            fragment.applySettings(prefs, animate);
+        }
+    }
+
+    private void updateMenuButton() {
+        menuButton.animate().cancel();
+        menuButton.setAlpha(1f);
+        final boolean visible = settingsFragment() == null
+                && (storyCount == 0 || !prefs.getBoolean(NewsSettings.HIDE_MENU, false));
+        menuButton.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+        scheduleMenuFade();
+    }
+
+    private void scheduleMenuFade() {
+        handler.removeCallbacks(fadeMenu);
+        if (resumed && storyCount > 0 && newsPopup == null && menuButton.getVisibility() == View.VISIBLE
+                && !menuButton.hasFocus() && prefs.getBoolean(NewsSettings.AUTO_HIDE_MENU, false)) {
+            handler.postDelayed(fadeMenu, MENU_IDLE_TIMEOUT);
+        }
+    }
+
+    private void fadeMenuButton() {
+        final AccessibilityManager accessibility = getSystemService(AccessibilityManager.class);
+        if (accessibility != null && accessibility.isTouchExplorationEnabled()) {
+            return;
+        }
+        menuButton.animate().alpha(0.28f).setDuration(300).start();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        final boolean handled = super.dispatchTouchEvent(event);
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+                || event.getActionMasked() == MotionEvent.ACTION_UP) {
+            updateMenuButton();
+        }
+        return handled;
+    }
+
+    private void scheduleAmbientRefresh() {
+        handler.removeCallbacks(ambientRefresh);
+        if (resumed) {
+            final long interval = NewsSettings.refreshIntervalMillis(
+                    prefs.getString(NewsSettings.REFRESH_INTERVAL, "5"));
+            handler.postDelayed(ambientRefresh, interval);
         }
     }
 
@@ -180,13 +301,21 @@ public class MainNewsActivity extends AppCompatActivity
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
+        updateDisplayMode();
+        updateTime.run();
+        scheduleAmbientRefresh();
         logCurrentScreen();
-        handler.postDelayed(ambientRefresh, AMBIENT_REFRESH_INTERVAL);
     }
 
     @Override
     protected void onPause() {
+        resumed = false;
         handler.removeCallbacks(ambientRefresh);
+        handler.removeCallbacks(fadeMenu);
+        handler.removeCallbacks(updateTime);
+        menuButton.animate().cancel();
+        updateStoryDisplay();
         super.onPause();
     }
 
@@ -204,14 +333,15 @@ public class MainNewsActivity extends AppCompatActivity
     protected void onStart() {
         super.onStart();
         getContentResolver().registerContentObserver(CONTENT_URI, true, storiesObserver);
-        PreferenceManager.getDefaultSharedPreferences(this).registerOnSharedPreferenceChangeListener(this);
+        prefs.registerOnSharedPreferenceChangeListener(this);
+        updateDisplayMode();
         render();
     }
 
     @Override
     protected void onStop() {
         getContentResolver().unregisterContentObserver(storiesObserver);
-        PreferenceManager.getDefaultSharedPreferences(this).unregisterOnSharedPreferenceChangeListener(this);
+        prefs.unregisterOnSharedPreferenceChangeListener(this);
         super.onStop();
     }
 
@@ -224,16 +354,22 @@ public class MainNewsActivity extends AppCompatActivity
         if (refreshing && !running && showRefreshFailure) {
             showRefreshFailure = false;
             final NewsRepository.Status status = NewsRepository.lastStatus(this);
-            if (status != NewsRepository.Status.OK && storyCount > 0) {
-                Toast.makeText(this, getString(R.string.refresh_failed_showing_saved,
-                        getString(messageFor(status))), Toast.LENGTH_LONG).show();
+            if (status != NewsRepository.Status.OK) {
+                if (storyCount > 0) {
+                    Toast.makeText(this, getString(R.string.refresh_failed_showing_saved,
+                            getString(messageFor(status))), Toast.LENGTH_LONG).show();
+                } else if (settingsFragment() != null) {
+                    Toast.makeText(this, messageFor(status), Toast.LENGTH_LONG).show();
+                }
             }
         }
         refreshing = running;
+        updateRefreshSummary();
         render();
     }
 
     private void render() {
+        final boolean wasEmpty = storyCount == 0;
         storyCount = 0;
         try (Cursor c = getContentResolver().query(CONTENT_URI, PROJECTION, null, null, _ID + " ASC")) {
             for (int i = 0; i < 3; i++) {
@@ -247,12 +383,15 @@ public class MainNewsActivity extends AppCompatActivity
                             Sources.displayName(this, source),
                             c.getString(c.getColumnIndexOrThrow(IMG)),
                             c.getString(c.getColumnIndexOrThrow(LINK)),
-                            source);
+                            source, c.getLong(c.getColumnIndexOrThrow(DATE)));
                     storyCount++;
                 } else {
                     fragments[i].clear();
                 }
             }
+        }
+        if (wasEmpty != (storyCount == 0)) {
+            updateMenuButton();
         }
         progress.setVisibility(refreshing && storyCount == 0 ? View.VISIBLE : View.GONE);
         if (storyCount == 0 && !refreshing) {
@@ -283,9 +422,18 @@ public class MainNewsActivity extends AppCompatActivity
     }
 
     void showNewsMenu() {
-        final PopupMenu popup = new PopupMenu(this, menuButton);
+        if (newsPopup != null || settingsFragment() != null) {
+            return;
+        }
+        final PopupMenu popup = new PopupMenu(this, menuAnchor);
+        newsPopup = popup;
+        handler.removeCallbacks(fadeMenu);
         popup.inflate(R.menu.menu);
         popup.setOnMenuItemClickListener(this::onNewsMenuItem);
+        popup.setOnDismissListener(menu -> {
+            newsPopup = null;
+            scheduleMenuFade();
+        });
         popup.show();
     }
 
@@ -316,6 +464,30 @@ public class MainNewsActivity extends AppCompatActivity
                     androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
             showRefreshFailure = true;
             startRefresh();
+        } else {
+            switch (key) {
+                case NewsSettings.KEEP_SCREEN_ON -> updateKeepScreenOn();
+                case NewsSettings.IMMERSIVE -> updateDisplayMode();
+                case NewsSettings.HIDE_MENU, NewsSettings.AUTO_HIDE_MENU -> updateMenuButton();
+                case NewsSettings.PHOTO_TRANSITION, NewsSettings.PHOTO_MOTION, NewsSettings.PHOTO_SCALE,
+                        NewsSettings.HEADLINE_SIZE, NewsSettings.SHOW_OUTLET, NewsSettings.SHOW_STORY_AGE,
+                        NewsSettings.CAPTION_SCRIM -> updateStoryDisplay();
+                case NewsSettings.REFRESH_INTERVAL -> scheduleAmbientRefresh();
+                case NewsSettings.NIGHT_DIM, NewsSettings.NIGHT_START, NewsSettings.NIGHT_END ->
+                        updateNightDimming();
+                case NewsRepository.PREF_LAST_SUCCESS -> updateRefreshSummary();
+            }
+        }
+    }
+
+    boolean isRefreshing() {
+        return refreshing;
+    }
+
+    private void updateRefreshSummary() {
+        final SettingsFragment settings = settingsFragment();
+        if (settings != null) {
+            settings.updateRefreshSummary();
         }
     }
 
@@ -331,11 +503,12 @@ public class MainNewsActivity extends AppCompatActivity
 
     private void startRefresh() {
         refreshing = true;
+        updateRefreshSummary();
         render();
         RefreshScheduler.refreshNow(this);
     }
 
-    private void refreshFromUser() {
+    void refreshFromUser() {
         UsageAnalytics.event(this, "refresh");
         showRefreshFailure = true;
         startRefresh();

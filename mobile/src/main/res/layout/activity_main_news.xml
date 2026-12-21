@@ -54,16 +54,30 @@
         android:textSize="16sp"
         android:visibility="gone" />
 
-    <androidx.appcompat.widget.AppCompatImageButton
-        android:id="@+id/news_menu"
+    <FrameLayout
+        android:id="@+id/news_menu_anchor"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_gravity="top|end"
-        android:layout_margin="@dimen/news_menu_margin"
-        android:background="@drawable/news_menu_background"
-        android:contentDescription="@string/news_menu"
-        android:foreground="?attr/selectableItemBackgroundBorderless"
-        android:src="@drawable/ic_news_menu" />
+        android:layout_margin="@dimen/news_menu_margin">
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/news_menu"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/news_menu_background"
+            android:contentDescription="@string/news_menu"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_news_menu" />
+    </FrameLayout>
+
+    <View
+        android:id="@+id/night_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#59000000"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 
     <FrameLayout
         android:id="@+id/settings_container"

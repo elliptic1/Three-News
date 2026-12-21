@@ -5,7 +5,6 @@
     <string name="settings_button">Settings</string>
     <string name="source">Source</string>
     <string name="news_source_title">News source</string>
-    <string name="data_usage">Data usage</string>
     <string name="allow_mobile_data">Use mobile data</string>
     <string name="allow_mobile_data_desc">Allow refreshing headlines over mobile data, not only Wi-Fi</string>
     <string name="headlines_from">Top headlines from %1$s</string>

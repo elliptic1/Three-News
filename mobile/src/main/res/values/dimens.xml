@@ -1,6 +1,9 @@
 <resources>
     <dimen name="news_menu_margin">8dp</dimen>
+    <dimen name="settings_max_width">640dp</dimen>
     <dimen name="story_caption_inset">12dp</dimen>
     <dimen name="story_source_size">11sp</dimen>
     <dimen name="story_headline_size">20sp</dimen>
+    <dimen name="story_headline_small">16sp</dimen>
+    <dimen name="story_headline_large">25sp</dimen>
 </resources>
