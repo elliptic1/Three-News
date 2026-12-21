@@ -54,3 +54,10 @@ captures/
 *.jks
 *.keystore
 keystore.properties
+
+# Xcode and App Store release artifacts
+xcuserdata/
+*.ipa
+*.xcarchive/
+*.p8
+__pycache__/

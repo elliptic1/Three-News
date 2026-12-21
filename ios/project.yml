@@ -1,0 +1,39 @@
+name: ThreeNews
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: CTKW36F3GP
+    CODE_SIGN_STYLE: Automatic
+targets:
+  ThreeNews:
+    type: application
+    platform: iOS
+    sources: [ThreeNews]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tbse.threenews
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: ThreeNews/Info.plist
+  ThreeNewsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [ThreeNewsTests]
+    dependencies:
+      - target: ThreeNews
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.tbse.threenews.tests
+schemes:
+  ThreeNews:
+    build:
+      targets:
+        ThreeNews: all
+    test:
+      targets: [ThreeNewsTests]

@@ -1,0 +1,434 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02790DDE06C6476E11B4AA19 /* RSSParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80B7BF5A58A398AFBCF68D5E /* RSSParserTests.swift */; };
+		1443AC5ED328A62C68963EE4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C0C1DE945D3E1EAC70D954C9 /* Assets.xcassets */; };
+		8DE58C505D03EAFBD36D066F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 788777CF62184A609DC43BBF /* PrivacyInfo.xcprivacy */; };
+		A7A87A8E75F3D64EFACE0B64 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9966C66357E63053159C4E92 /* Settings.swift */; };
+		BC448D4919A2F8A9E3E1220D /* ThreeNewsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2824DF5F4062A3AA7E571271 /* ThreeNewsApp.swift */; };
+		C3BF9E5CD5C224789B446942 /* NewsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D112F9836B82E2D2D9F7908E /* NewsStore.swift */; };
+		CDB9CBE5FBEDADDDE755BB2A /* NewsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B74E43C9CBD82AEE96195A /* NewsStoreTests.swift */; };
+		E6D6861953A6D7B70401A524 /* RSS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 377290E75DECE73166B6C5F7 /* RSS.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		61105BB0BF6ADFF99D943580 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B4AA1E17B6FFC04ADCF84A01 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0ACB2FEB02B67616C5775F34;
+			remoteInfo = ThreeNews;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		19AEC5B2E2DE465AB12D0DDE /* ThreeNews.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ThreeNews.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2824DF5F4062A3AA7E571271 /* ThreeNewsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreeNewsApp.swift; sourceTree = "<group>"; };
+		2F6EEE5C0B22EC9002274A51 /* ThreeNewsTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ThreeNewsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		377290E75DECE73166B6C5F7 /* RSS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSS.swift; sourceTree = "<group>"; };
+		788777CF62184A609DC43BBF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		80B7BF5A58A398AFBCF68D5E /* RSSParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSSParserTests.swift; sourceTree = "<group>"; };
+		83B74E43C9CBD82AEE96195A /* NewsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsStoreTests.swift; sourceTree = "<group>"; };
+		9966C66357E63053159C4E92 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		B350C174D81893216D0E1FE8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C0C1DE945D3E1EAC70D954C9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D112F9836B82E2D2D9F7908E /* NewsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsStore.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		28FDC3EA624C154F6BB54BC6 = {
+			isa = PBXGroup;
+			children = (
+				5A5392C08BB787DEA0BDC989 /* ThreeNews */,
+				793B3837317B8D3D39E118E1 /* ThreeNewsTests */,
+				E9DFCB463E4C50ABBF96BAB2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5A5392C08BB787DEA0BDC989 /* ThreeNews */ = {
+			isa = PBXGroup;
+			children = (
+				C0C1DE945D3E1EAC70D954C9 /* Assets.xcassets */,
+				B350C174D81893216D0E1FE8 /* Info.plist */,
+				D112F9836B82E2D2D9F7908E /* NewsStore.swift */,
+				788777CF62184A609DC43BBF /* PrivacyInfo.xcprivacy */,
+				377290E75DECE73166B6C5F7 /* RSS.swift */,
+				9966C66357E63053159C4E92 /* Settings.swift */,
+				2824DF5F4062A3AA7E571271 /* ThreeNewsApp.swift */,
+			);
+			path = ThreeNews;
+			sourceTree = "<group>";
+		};
+		793B3837317B8D3D39E118E1 /* ThreeNewsTests */ = {
+			isa = PBXGroup;
+			children = (
+				83B74E43C9CBD82AEE96195A /* NewsStoreTests.swift */,
+				80B7BF5A58A398AFBCF68D5E /* RSSParserTests.swift */,
+			);
+			path = ThreeNewsTests;
+			sourceTree = "<group>";
+		};
+		E9DFCB463E4C50ABBF96BAB2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				19AEC5B2E2DE465AB12D0DDE /* ThreeNews.app */,
+				2F6EEE5C0B22EC9002274A51 /* ThreeNewsTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0A9FB56508388EAC4F8F46D8 /* ThreeNewsTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7157FA1E505505EB3EF1DEC6 /* Build configuration list for PBXNativeTarget "ThreeNewsTests" */;
+			buildPhases = (
+				1F1A4C6119C9A5B23CCF0F67 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8DA1A15A307637C7837E43E0 /* PBXTargetDependency */,
+			);
+			name = ThreeNewsTests;
+			packageProductDependencies = (
+			);
+			productName = ThreeNewsTests;
+			productReference = 2F6EEE5C0B22EC9002274A51 /* ThreeNewsTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		0ACB2FEB02B67616C5775F34 /* ThreeNews */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7882927766C895D4C5F80954 /* Build configuration list for PBXNativeTarget "ThreeNews" */;
+			buildPhases = (
+				20D6BECE94FD6DA4896428D1 /* Sources */,
+				A695BD68310E4FF24DD2C4F1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ThreeNews;
+			packageProductDependencies = (
+			);
+			productName = ThreeNews;
+			productReference = 19AEC5B2E2DE465AB12D0DDE /* ThreeNews.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B4AA1E17B6FFC04ADCF84A01 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					0A9FB56508388EAC4F8F46D8 = {
+						DevelopmentTeam = CTKW36F3GP;
+						ProvisioningStyle = Automatic;
+					};
+					0ACB2FEB02B67616C5775F34 = {
+						DevelopmentTeam = CTKW36F3GP;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 96509CF3250E05BC2118BA50 /* Build configuration list for PBXProject "ThreeNews" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 28FDC3EA624C154F6BB54BC6;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E9DFCB463E4C50ABBF96BAB2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0ACB2FEB02B67616C5775F34 /* ThreeNews */,
+				0A9FB56508388EAC4F8F46D8 /* ThreeNewsTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A695BD68310E4FF24DD2C4F1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1443AC5ED328A62C68963EE4 /* Assets.xcassets in Resources */,
+				8DE58C505D03EAFBD36D066F /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1F1A4C6119C9A5B23CCF0F67 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CDB9CBE5FBEDADDDE755BB2A /* NewsStoreTests.swift in Sources */,
+				02790DDE06C6476E11B4AA19 /* RSSParserTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		20D6BECE94FD6DA4896428D1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C3BF9E5CD5C224789B446942 /* NewsStore.swift in Sources */,
+				E6D6861953A6D7B70401A524 /* RSS.swift in Sources */,
+				A7A87A8E75F3D64EFACE0B64 /* Settings.swift in Sources */,
+				BC448D4919A2F8A9E3E1220D /* ThreeNewsApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8DA1A15A307637C7837E43E0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0ACB2FEB02B67616C5775F34 /* ThreeNews */;
+			targetProxy = 61105BB0BF6ADFF99D943580 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		16582DA54EF475B6A525C373 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tbse.threenews.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ThreeNews.app/ThreeNews";
+			};
+			name = Debug;
+		};
+		5B4E7A5B0F47E8B6C6709339 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = ThreeNews/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tbse.threenews;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		87BDD05D119D09AD6AAF251E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = CTKW36F3GP;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		B66D50E14A37357D3D837319 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tbse.threenews.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ThreeNews.app/ThreeNews";
+			};
+			name = Release;
+		};
+		C059AAE5CA7C879F83611D15 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = CTKW36F3GP;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		CE69039399A252B0EEB72608 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = ThreeNews/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tbse.threenews;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7157FA1E505505EB3EF1DEC6 /* Build configuration list for PBXNativeTarget "ThreeNewsTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				16582DA54EF475B6A525C373 /* Debug */,
+				B66D50E14A37357D3D837319 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7882927766C895D4C5F80954 /* Build configuration list for PBXNativeTarget "ThreeNews" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B4E7A5B0F47E8B6C6709339 /* Debug */,
+				CE69039399A252B0EEB72608 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		96509CF3250E05BC2118BA50 /* Build configuration list for PBXProject "ThreeNews" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				87BDD05D119D09AD6AAF251E /* Debug */,
+				C059AAE5CA7C879F83611D15 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B4AA1E17B6FFC04ADCF84A01 /* Project object */;
+}
