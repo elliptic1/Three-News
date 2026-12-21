@@ -52,7 +52,7 @@ Target 13+ in Apple’s current rating system and 12+ where Apple shows the lega
 
 ## App Privacy
 
-Data Not Collected. The iOS and iPadOS app has no analytics, tracking, account, advertising, or third-party SDK. Feed, image, and article requests go directly to publishers and their content delivery providers. Preferences and offline headlines are stored on the device.
+Google Analytics for Firebase measures usage and helps diagnose problems on iPhone, iPad, and Android. For App Store Connect, declare Usage Data → Product Interaction, Diagnostics → Other Diagnostic Data, Identifiers → Device ID (the randomly generated app-instance ID), and Location → Coarse Location (general location derived from IP). Select Analytics for each type, Not Linked to You, and Not Used for Tracking. The iOS app has no account, IDFA collection, or ad personalization. Feed, image, and article requests go directly to publishers and their content delivery providers.
 
 ## What’s New
 

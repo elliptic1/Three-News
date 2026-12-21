@@ -3,6 +3,8 @@ import SwiftUI
 
 @main
 struct ThreeNewsApp: App {
+    @UIApplicationDelegateAdaptor(ThreeNewsAppDelegate.self) private var appDelegate
+
     var body: some Scene {
         WindowGroup {
             HeadlinesView()
@@ -62,15 +64,27 @@ struct HeadlinesView: View {
         }
         .statusBarHidden(!showSettings && article == nil)
         .persistentSystemOverlays(.hidden)
-        .sheet(isPresented: $showSettings) {
-            SettingsView(preferences: preferences) { refreshRequest += 1 }
+        .sheet(isPresented: $showSettings, onDismiss: logDisplay) {
+            SettingsView(preferences: preferences, refresh: requestRefresh)
         }
-        .sheet(item: $article) { SafariArticle(url: $0.id).ignoresSafeArea() }
+        .sheet(item: $article, onDismiss: logDisplay) { SafariArticle(url: $0.id).ignoresSafeArea() }
         .task(id: schedule) { await runSchedule(schedule) }
-        .onAppear { updateIdleTimer() }
+        .onAppear {
+            updateIdleTimer()
+            logDisplay()
+        }
         .onChange(of: scenePhase) { _ in updateIdleTimer() }
         .onChange(of: preferences.awake) { _ in updateIdleTimer() }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    private func logDisplay() {
+        AnalyticsService.screen(.newsDisplay)
+    }
+
+    private func requestRefresh() {
+        AnalyticsService.manualRefresh(source: preferences.source)
+        refreshRequest += 1
     }
 
     private func runSchedule(_ schedule: RefreshSchedule) async {
@@ -127,6 +141,8 @@ struct HeadlinesView: View {
             if edition.stories.indices.contains(index) {
                 let story = edition.stories[index]
                 Button {
+                    AnalyticsService.storyOpened(source: edition.outlet, position: index + 1,
+                                                 externalSafari: preferences.externalSafari)
                     if preferences.externalSafari { openURL(story.link) }
                     else { article = HeadlineArticle(id: story.link) }
                 } label: {
@@ -173,7 +189,7 @@ struct HeadlinesView: View {
                 }
             }
             Spacer()
-            control("Refresh", icon: "arrow.clockwise") { refreshRequest += 1 }
+            control("Refresh", icon: "arrow.clockwise", action: requestRefresh)
             control("Settings", icon: "gearshape") { showSettings = true }
         }
         .foregroundStyle(.white)
@@ -210,7 +226,7 @@ struct HeadlinesView: View {
             Text("Three News").font(.largeTitle.bold())
             if let statusText {
                 Text(statusText).foregroundStyle(.secondary)
-                Button("Try Again") { refreshRequest += 1 }
+                Button("Try Again", action: requestRefresh)
                     .buttonStyle(.borderedProminent)
                     .tint(Color(red: 0.66, green: 0.24, blue: 0.19))
             } else {

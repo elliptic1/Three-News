@@ -17,19 +17,35 @@ enum HeadlineSize: String, CaseIterable, Identifiable {
 
 @MainActor
 final class Preferences: ObservableObject {
-    @Published var source: Outlet { didSet { defaults.set(source.rawValue, forKey: "source") } }
-    @Published var refreshMinutes: Int { didSet { defaults.set(refreshMinutes, forKey: "refreshMinutes") } }
-    @Published var wifiOnly: Bool { didSet { defaults.set(wifiOnly, forKey: "wifiOnly") } }
-    @Published var awake: Bool { didSet { defaults.set(awake, forKey: "awake") } }
-    @Published var motion: Bool { didSet { defaults.set(motion, forKey: "motion") } }
-    @Published var crossfade: Bool { didSet { defaults.set(crossfade, forKey: "crossfade") } }
-    @Published var night: Bool { didSet { defaults.set(night, forKey: "night") } }
-    @Published var dim: Double { didSet { defaults.set(dim, forKey: "dim") } }
-    @Published var clock: Bool { didSet { defaults.set(clock, forKey: "clock") } }
-    @Published var headlineSize: HeadlineSize { didSet { defaults.set(headlineSize.rawValue, forKey: "headlineSize") } }
-    @Published var timestamps: Bool { didSet { defaults.set(timestamps, forKey: "timestamps") } }
-    @Published var lineLimit: Int { didSet { defaults.set(lineLimit, forKey: "lineLimit") } }
-    @Published var externalSafari: Bool { didSet { defaults.set(externalSafari, forKey: "externalSafari") } }
+    @Published var source: Outlet {
+        didSet {
+            guard source != oldValue else { return }
+            defaults.set(source.rawValue, forKey: "source")
+            AnalyticsService.sourceChanged(source)
+        }
+    }
+
+    @Published var refreshMinutes: Int { didSet { save(refreshMinutes, was: oldValue, key: "refreshMinutes") } }
+    @Published var wifiOnly: Bool { didSet { save(wifiOnly, was: oldValue, key: "wifiOnly") } }
+    @Published var awake: Bool { didSet { save(awake, was: oldValue, key: "awake") } }
+    @Published var motion: Bool { didSet { save(motion, was: oldValue, key: "motion") } }
+    @Published var crossfade: Bool { didSet { save(crossfade, was: oldValue, key: "crossfade") } }
+    @Published var night: Bool { didSet { save(night, was: oldValue, key: "night") } }
+    @Published var dim: Double {
+        didSet {
+            defaults.set(dim, forKey: "dim")
+            let percent = Int((dim * 100).rounded())
+            guard percent != Int((oldValue * 100).rounded()) else { return }
+            AnalyticsService.settingChanged("dim", value: String(percent))
+        }
+    }
+    @Published var clock: Bool { didSet { save(clock, was: oldValue, key: "clock") } }
+    @Published var headlineSize: HeadlineSize {
+        didSet { save(headlineSize.rawValue, was: oldValue.rawValue, key: "headlineSize") }
+    }
+    @Published var timestamps: Bool { didSet { save(timestamps, was: oldValue, key: "timestamps") } }
+    @Published var lineLimit: Int { didSet { save(lineLimit, was: oldValue, key: "lineLimit") } }
+    @Published var externalSafari: Bool { didSet { save(externalSafari, was: oldValue, key: "externalSafari") } }
 
     private let defaults = UserDefaults.standard
 
@@ -55,6 +71,12 @@ final class Preferences: ObservableObject {
         externalSafari = defaults.bool(forKey: "externalSafari")
     }
 
+    private func save<Value: Equatable>(_ value: Value, was previous: Value, key: String) {
+        guard value != previous else { return }
+        defaults.set(value, forKey: key)
+        AnalyticsService.settingChanged(key, value: String(describing: value))
+    }
+
     func reset() {
         source = .bbc
         refreshMinutes = 5
@@ -77,6 +99,7 @@ struct SettingsView: View {
     let refresh: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var showReset = false
+    @State private var viewedAbout = false
 
     var body: some View {
         NavigationStack {
@@ -130,6 +153,11 @@ struct SettingsView: View {
                 }
                 Section("About Three News") {
                     LabeledContent("Version", value: version)
+                        .onAppear {
+                            guard !viewedAbout else { return }
+                            viewedAbout = true
+                            AnalyticsService.screen(.about)
+                        }
                     Text("Three News is an independent app. It is not affiliated with, sponsored by, or endorsed by BBC News, ABC News, Sky News, Ars Technica, WIRED, or any other news organization.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -150,6 +178,7 @@ struct SettingsView: View {
             }
         }
         .tint(Color(red: 1, green: 0.53, blue: 0.45))
+        .onAppear { AnalyticsService.screen(.settings) }
     }
 
     private var version: String {

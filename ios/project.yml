@@ -7,16 +7,42 @@ settings:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: CTKW36F3GP
     CODE_SIGN_STYLE: Automatic
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    exactVersion: 12.19.3
 targets:
   ThreeNews:
     type: application
     platform: iOS
-    sources: [ThreeNews]
+    sources:
+      - path: ThreeNews
+        excludes: [GoogleService-Info.plist]
+    dependencies:
+      - package: Firebase
+        product: FirebaseAnalyticsCore
+    postBuildScripts:
+      - name: Bundle optional Firebase configuration
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(SRCROOT)/ThreeNews
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist
+        script: |
+          set -eu
+          config="${SCRIPT_INPUT_FILE_0}/GoogleService-Info.plist"
+          output="${SCRIPT_OUTPUT_FILE_0}"
+          if [ -f "$config" ]; then
+            /bin/cp -f "$config" "$output"
+          else
+            /bin/rm -f "$output"
+          fi
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tbse.threenews
         MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "2"
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: ThreeNews/Info.plist

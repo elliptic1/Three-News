@@ -61,3 +61,6 @@ xcuserdata/
 *.xcarchive/
 *.p8
 __pycache__/
+
+# Firebase app configuration supplied by the build machine
+/ios/ThreeNews/GoogleService-Info.plist

@@ -29,7 +29,9 @@ LOCALE = "en-US"
 BASE = "https://api.appstoreconnect.apple.com"
 ROOT = Path(__file__).resolve().parent
 APP_FORM = "https://appstoreconnect.apple.com/apps"
-MANUAL_PRIVACY = "In App Store Connect, open App Privacy, select No data collected, and publish the answers."
+MANUAL_PRIVACY = (
+    "In App Store Connect, open App Privacy and publish the Analytics disclosures in metadata.md."
+)
 DISPLAY_SIZES = {
     "iphone": ("APP_IPHONE_67", {(1320, 2868), (1290, 2796)}, 3),
     "ipad": ("APP_IPAD_PRO_3GEN_129", {(2064, 2752), (2048, 2732)}, 2),
@@ -161,6 +163,12 @@ def screenshot_paths():
 def ipa_identity(ipa):
     with ZipFile(ipa) as archive:
         info = plistlib.loads(archive.read("Payload/ThreeNews.app/Info.plist"))
+        config_path = "Payload/ThreeNews.app/GoogleService-Info.plist"
+        if config_path not in archive.namelist():
+            raise ValueError("The release IPA is missing GoogleService-Info.plist. See the release instructions.")
+        config = plistlib.loads(archive.read(config_path))
+        if config.get("BUNDLE_ID") != BUNDLE_ID or not config.get("GOOGLE_APP_ID"):
+            raise ValueError("The IPA contains an invalid Firebase configuration")
     if info["CFBundleIdentifier"] != BUNDLE_ID:
         raise ValueError(f"{ipa} has an unexpected bundle ID")
     if info.get("ITSAppUsesNonExemptEncryption") is not False:

@@ -10,6 +10,8 @@
 		02790DDE06C6476E11B4AA19 /* RSSParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80B7BF5A58A398AFBCF68D5E /* RSSParserTests.swift */; };
 		1443AC5ED328A62C68963EE4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C0C1DE945D3E1EAC70D954C9 /* Assets.xcassets */; };
 		8DE58C505D03EAFBD36D066F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 788777CF62184A609DC43BBF /* PrivacyInfo.xcprivacy */; };
+		96FF92755A429FBC3CE711D9 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = D55A8ADFA41F876CA3F9BA67 /* FirebaseAnalyticsCore */; };
+		974D44A81EF097FB803325C9 /* AnalyticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7F08AA9A8F97E6F2761425F /* AnalyticsService.swift */; };
 		A7A87A8E75F3D64EFACE0B64 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9966C66357E63053159C4E92 /* Settings.swift */; };
 		BC448D4919A2F8A9E3E1220D /* ThreeNewsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2824DF5F4062A3AA7E571271 /* ThreeNewsApp.swift */; };
 		C3BF9E5CD5C224789B446942 /* NewsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D112F9836B82E2D2D9F7908E /* NewsStore.swift */; };
@@ -39,7 +41,19 @@
 		B350C174D81893216D0E1FE8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C0C1DE945D3E1EAC70D954C9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D112F9836B82E2D2D9F7908E /* NewsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsStore.swift; sourceTree = "<group>"; };
+		D7F08AA9A8F97E6F2761425F /* AnalyticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8DEA9CCA8B34589D1F5629FF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				96FF92755A429FBC3CE711D9 /* FirebaseAnalyticsCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		28FDC3EA624C154F6BB54BC6 = {
@@ -54,6 +68,7 @@
 		5A5392C08BB787DEA0BDC989 /* ThreeNews */ = {
 			isa = PBXGroup;
 			children = (
+				D7F08AA9A8F97E6F2761425F /* AnalyticsService.swift */,
 				C0C1DE945D3E1EAC70D954C9 /* Assets.xcassets */,
 				B350C174D81893216D0E1FE8 /* Info.plist */,
 				D112F9836B82E2D2D9F7908E /* NewsStore.swift */,
@@ -110,6 +125,8 @@
 			buildPhases = (
 				20D6BECE94FD6DA4896428D1 /* Sources */,
 				A695BD68310E4FF24DD2C4F1 /* Resources */,
+				8DEA9CCA8B34589D1F5629FF /* Frameworks */,
+				E0E37379CC0645B4DCA3DFC0 /* Bundle optional Firebase configuration */,
 			);
 			buildRules = (
 			);
@@ -117,6 +134,7 @@
 			);
 			name = ThreeNews;
 			packageProductDependencies = (
+				D55A8ADFA41F876CA3F9BA67 /* FirebaseAnalyticsCore */,
 			);
 			productName = ThreeNews;
 			productReference = 19AEC5B2E2DE465AB12D0DDE /* ThreeNews.app */;
@@ -150,6 +168,9 @@
 			);
 			mainGroup = 28FDC3EA624C154F6BB54BC6;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F52AE0BC6E3F0B4728AFFC7D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E9DFCB463E4C50ABBF96BAB2 /* Products */;
 			projectDirPath = "";
@@ -173,6 +194,30 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		E0E37379CC0645B4DCA3DFC0 /* Bundle optional Firebase configuration */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/ThreeNews",
+			);
+			name = "Bundle optional Firebase configuration";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nconfig=\"${SCRIPT_INPUT_FILE_0}/GoogleService-Info.plist\"\noutput=\"${SCRIPT_OUTPUT_FILE_0}\"\nif [ -f \"$config\" ]; then\n  /bin/cp -f \"$config\" \"$output\"\nelse\n  /bin/rm -f \"$output\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		1F1A4C6119C9A5B23CCF0F67 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -187,6 +232,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				974D44A81EF097FB803325C9 /* AnalyticsService.swift in Sources */,
 				C3BF9E5CD5C224789B446942 /* NewsStore.swift in Sources */,
 				E6D6861953A6D7B70401A524 /* RSS.swift in Sources */,
 				A7A87A8E75F3D64EFACE0B64 /* Settings.swift in Sources */,
@@ -227,13 +273,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = ThreeNews/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.tbse.threenews;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -385,13 +432,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = ThreeNews/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.tbse.threenews;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -429,6 +477,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F52AE0BC6E3F0B4728AFFC7D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = exactVersion;
+				version = 12.19.3;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D55A8ADFA41F876CA3F9BA67 /* FirebaseAnalyticsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F52AE0BC6E3F0B4728AFFC7D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalyticsCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B4AA1E17B6FFC04ADCF84A01 /* Project object */;
 }
