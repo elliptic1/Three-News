@@ -6,7 +6,14 @@ plugins {
 // Upload key lives outside the repo (~/keys) and is never committed.
 def uploadProps = new Properties()
 def uploadPropsFile = new File(System.getProperty('user.home'), 'keys/threenews-upload.properties')
-if (uploadPropsFile.exists()) {
+if (System.getenv('THREENEWS_STORE_FILE')) {
+    uploadProps.putAll([
+        storeFile: System.getenv('THREENEWS_STORE_FILE'),
+        storePassword: System.getenv('THREENEWS_STORE_PASSWORD'),
+        keyAlias: System.getenv('THREENEWS_KEY_ALIAS'),
+        keyPassword: System.getenv('THREENEWS_KEY_PASSWORD')
+    ])
+} else if (uploadPropsFile.exists()) {
     uploadPropsFile.withInputStream { uploadProps.load(it) }
 }
 
@@ -28,8 +35,8 @@ android {
         applicationId "com.tbse.threenews"
         minSdk 23
         targetSdk 36
-        versionCode 2
-        versionName "1.1"
+        versionCode providers.gradleProperty("releaseVersionCode").map { it.toInteger() }.getOrElse(3)
+        versionName "1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {

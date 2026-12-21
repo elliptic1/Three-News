@@ -1,0 +1,87 @@
+name: Android Play publish
+
+on:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: three-news-play-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Select release track and version code
+        id: release
+        run: |
+          case "$GITHUB_REF_NAME" in
+            develop) track=internal ;;
+            main) track=production ;;
+            *) exit 1 ;;
+          esac
+          # One sequence for both tracks. Keep the offset and workflow run numbers stable.
+          code=$((10000000 + GITHUB_RUN_NUMBER))
+          echo "track=$track" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          { echo "## Google Play $track (version code $code)"; echo; cat play/release-notes/whatsnew-en-US; } >> "$GITHUB_STEP_SUMMARY"
+          test -s play/release-notes/whatsnew-en-US
+
+      - name: Set up Firebase and upload key
+        env:
+          THREENEWS_FIREBASE_CONFIG_JSON: ${{ secrets.THREENEWS_FIREBASE_CONFIG_JSON }}
+          THREENEWS_KEYSTORE_B64: ${{ secrets.THREENEWS_KEYSTORE_B64 }}
+        run: |
+          : "${THREENEWS_FIREBASE_CONFIG_JSON:?Missing THREENEWS_FIREBASE_CONFIG_JSON}"
+          : "${THREENEWS_KEYSTORE_B64:?Missing THREENEWS_KEYSTORE_B64}"
+          umask 077
+          printf '%s\n' "$THREENEWS_FIREBASE_CONFIG_JSON" > mobile/google-services.json
+          printf '%s' "$THREENEWS_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/threenews-upload.jks"
+
+      - name: Test and build the signed Android App Bundle
+        env:
+          THREENEWS_STORE_FILE: ${{ runner.temp }}/threenews-upload.jks
+          THREENEWS_STORE_PASSWORD: ${{ secrets.THREENEWS_STORE_PASSWORD }}
+          THREENEWS_KEY_ALIAS: ${{ secrets.THREENEWS_KEY_ALIAS }}
+          THREENEWS_KEY_PASSWORD: ${{ secrets.THREENEWS_KEY_PASSWORD }}
+          RELEASE_VERSION_CODE: ${{ steps.release.outputs.code }}
+        run: |
+          : "${THREENEWS_STORE_PASSWORD:?Missing THREENEWS_STORE_PASSWORD}"
+          : "${THREENEWS_KEY_ALIAS:?Missing THREENEWS_KEY_ALIAS}"
+          : "${THREENEWS_KEY_PASSWORD:?Missing THREENEWS_KEY_PASSWORD}"
+          ./gradlew --no-daemon test :mobile:bundleRelease "-PreleaseVersionCode=$RELEASE_VERSION_CODE"
+
+      - name: Save the signed bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-news-release
+          path: mobile/build/outputs/bundle/release/mobile-release.aab
+          if-no-files-found: error
+
+      - name: Check Play publisher configuration
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: ': "${PLAY_SERVICE_ACCOUNT_JSON:?Missing PLAY_SERVICE_ACCOUNT_JSON for com.tbse.threenews}"'
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.tbse.threenews
+          releaseFiles: mobile/build/outputs/bundle/release/mobile-release.aab
+          track: ${{ steps.release.outputs.track }}
+          status: completed
+          whatsNewDirectory: play/release-notes
