@@ -1,7 +1,0 @@
-<resources>
-    <dimen name="story_caption_inset">20dp</dimen>
-    <dimen name="story_source_size">13sp</dimen>
-    <dimen name="story_headline_size">28sp</dimen>
-    <dimen name="story_headline_small">24sp</dimen>
-    <dimen name="story_headline_large">34sp</dimen>
-</resources>

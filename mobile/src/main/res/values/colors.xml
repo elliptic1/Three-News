@@ -1,20 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorAccent">#2c3e50</color>
-
-    <color name="story_surface">#141B23</color>
-    <color name="black_overlay">#DD000000</color>
-    <color name="alizarin">#e74c3c</color>
-    <color name="darkruby">#9A2617</color>
-    <color name="clouds">#ecf0f1</color>
-    <color name="asbestos">#7f8c8d</color>
-    <color name="silver">#bdc3c7</color>
-    <color name="trans_silver">#77bdc3c7</color>
-    <color name="midnight_blue">#2c3e50</color>
-    <color name="peter_river">#3498db</color>
-    <color name="trans_peter_river">#BB3498db</color>
-    <color name="darkest_alice">#107896</color>
     <color name="ic_launcher_background">#1F3A5F</color>
+    <color name="ambient_background">#0B0D12</color>
+    <color name="widget_surface">#161A22</color>
+    <color name="widget_text">#F5F7FA</color>
+    <color name="widget_subtext">#A9B4C6</color>
 </resources>

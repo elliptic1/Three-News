@@ -1,5 +1,0 @@
-<resources>
-    <string name="pref_news_source" translatable="false">news_source</string>
-    <string name="default_source" translatable="false">bbc</string>
-    <string name="pref_allow_mobile_data" translatable="false">allow-mobile-data</string>
-</resources>

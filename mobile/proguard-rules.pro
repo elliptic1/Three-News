@@ -1,6 +1,7 @@
-# Project-specific R8 rules.
-# Picasso optionally references OkHttp 3, which this app does not ship.
--dontwarn com.squareup.okhttp.**
+# Three News 2.0 R8 rules
 -dontwarn okhttp3.**
 -dontwarn okio.**
--dontwarn org.joda.convert.**
+-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+-keepattributes *Annotation*, InnerClasses
+-keep,includedescriptorclasses class com.tbse.threenews.data.CachedFeed$$serializer { *; }
+-keep,includedescriptorclasses class com.tbse.threenews.domain.NewsStory$$serializer { *; }
