@@ -14,8 +14,8 @@ The top three headlines from the outlet you pick, plus a home-screen widget.
 Three News shows you just the top three headlines from one news outlet you choose, so you can catch up at a glance without an endless feed.
 
 THREE STORIES, ONE GLANCE
-• The lead story fills most of the screen, with the next two beside it (or below it in portrait).
-• Each story shows its headline, its picture, the outlet's name and how long ago it was published.
+• Three edge-to-edge photos fill the screen. Stories stack in portrait, and the lead story gets more room in landscape.
+• Read the headline and outlet directly on each photo. The screen stays awake while the display is open.
 • Tap any story to read the full article on the publisher's own website, in your browser.
 
 PICK YOUR SOURCE
@@ -25,7 +25,7 @@ HOME-SCREEN WIDGET
 Add the Three News widget to see the top headline from your outlet on your home screen. It refreshes in the background about once an hour. Tap it to open the article.
 
 LIGHT ON DATA
-• Refreshes in the background about once an hour, plus whenever you tap Refresh.
+• Headlines refresh every five minutes while the display is open. You can also tap Refresh in News options.
 • Optional Wi-Fi-only mode.
 • If you're offline, the app keeps showing the last headlines it downloaded.
 
@@ -34,10 +34,10 @@ No account or ads. Three News uses anonymous usage analytics to improve the app.
 
 Three News is an independent app. It is not affiliated with, sponsored by or endorsed by BBC News, ABC News, Sky News, Ars Technica, WIRED or any other news organization. All headlines, images and trademarks belong to their respective owners, and every story links to the original article on the publisher's site.
 
-## Graphics (in this release)
+## Existing graphics
 - icon-512.png: app icon, 512×512. Drawn in code with Pillow (tools/make_graphics.py). Not AI-generated, no outlet logos.
 - feature-graphic-1024x500.png: feature graphic, 1024×500. Same script and method.
 - phone-1 … phone-4 (1080×1920): captured from the release build on an Android 16 emulator. Chosen so no outlet logo appears; outlet names are plain text.
 
-## Release notes (versionCode 1, versionName 1.0)
-First release: the top three headlines from BBC News, ABC News, Sky News, Ars Technica or WIRED, with a home-screen widget. Tap a story to read it on the publisher's site.
+## Release notes
+The publish workflow reads [What’s new](release-notes/whatsnew-en-US).

@@ -44,7 +44,7 @@ Never use outlet logos; attribution is plain text only.
   `RssParser` (pure, unit-tested), `NewsRepository` (blocking HTTPS fetch → parse → replace rows; keeps
   old rows on any failure and records a `Status` in prefs), `Sources` (array lookups),
   `MyContentProvider` (unexported SQLite cache; `bulkInsert` on `CONTENT_URI` atomically replaces all rows).
-- **`:mobile`** (`com.tbse.threenews`) — `MainNewsActivity` (3 `NewsStoryFragment` panes, status/empty
+- **`:mobile`** (`com.tbse.threenews`) — `MainNewsActivity` (3 `NewsStoryFragment` panes, edge-to-edge photos with headline overlays, status/empty
   state, settings overlay, About dialog with privacy/contact links), `MyAppWidget`, `NewsRefreshWorker`
   and `RefreshScheduler` (WorkManager: hourly periodic + unique one-off "refresh-now").
 
@@ -55,8 +55,9 @@ Stories are shown in feed order (`_ID ASC`). The app reads data only through the
 
 - `android.nonTransitiveRClass=false` is deliberate: `:mobile` uses library resources via its R class.
   Library pref-key strings are prefixed `pref_` so app strings can't silently override them.
-- targetSdk 36: edge-to-edge is enforced (insets are applied to `R.id.root`), back is handled by the
-  fragment back stack (predictive back), and orientation is not locked.
+- targetSdk 36: the news display hides the system bars and keeps the screen awake. Caption and menu
+  insets keep controls clear of cutouts, and Settings restores the system bars. The display refreshes
+  every five minutes while resumed. Back is handled by the fragment back stack.
 - `play/` holds the Play Store kit (listing text, form answers, graphics, privacy policy source). The
   privacy policy and contact page are served from the `gh-pages` branch at
   https://elliptic1.github.io/Three-News/.
