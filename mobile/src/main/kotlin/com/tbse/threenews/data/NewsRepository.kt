@@ -5,98 +5,90 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.tbse.threenews.domain.NewsSource
 import com.tbse.threenews.domain.NewsStory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import org.xmlpull.v1.XmlPullParserException
 
 data class FetchResult(
     val stories: List<NewsStory>,
     val updatedAtEpochMs: Long?,
-    val fromCache: Boolean,
     val errorMessage: String? = null,
 )
 
 class NewsRepository(
-    private val context: Context,
+    context: Context,
     private val cache: NewsCache,
     private val parser: RssFeedParser = RssFeedParser(),
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .build(),
 ) {
-    fun getCached(source: NewsSource): CachedFeed? = cache.read(source)
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private val client = OkHttpClient.Builder().callTimeout(25, TimeUnit.SECONDS).build()
+    private val refreshLocks = NewsSource.entries.associateWith { Mutex() }
 
-    fun getLatestCached(): CachedFeed? = cache.readLatest()
+    suspend fun getCached(source: NewsSource): CachedFeed? =
+        withContext(Dispatchers.IO) { cache.read(source) }
 
     suspend fun refresh(source: NewsSource, allowMobileData: Boolean): FetchResult =
-        withContext(Dispatchers.IO) {
-            val cached = cache.read(source)
-            if (!isNetworkAllowed(allowMobileData)) {
-                return@withContext FetchResult(
-                    stories = cached?.stories.orEmpty(),
-                    updatedAtEpochMs = cached?.updatedAtEpochMs,
-                    fromCache = true,
-                    errorMessage = if (allowMobileData) {
-                        "Offline — showing saved headlines"
-                    } else {
-                        "Mobile data paused in Settings"
-                    },
-                )
+        refreshLocks.getValue(source).withLock {
+            val cached = getCached(source)
+            fun fallback(message: String) =
+                FetchResult(cached?.stories.orEmpty(), cached?.updatedAtEpochMs, message)
+
+            if (!isOnline()) return@withLock fallback("Offline. Showing saved headlines when available.")
+            if (!allowMobileData && connectivity.isActiveNetworkMetered) {
+                return@withLock fallback("Refresh paused on metered networks")
             }
 
             try {
-                val request = Request.Builder()
-                    .url(source.feedUrl)
-                    .header("User-Agent", "ThreeNews/2.0 (Android)")
-                    .build()
-                val xml = client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        throw IOException("HTTP ${response.code}")
-                    }
-                    response.body?.string().orEmpty()
+                val stories = download(source)
+                if (stories.isEmpty()) return@withLock fallback("Feed returned no headlines")
+                val updatedAt = System.currentTimeMillis()
+                withContext(Dispatchers.IO) {
+                    cache.write(CachedFeed(source.id, updatedAt, stories), source)
                 }
-                val stories = parser.parse(xml, source, maxStories = 3)
-                if (stories.isNotEmpty()) {
-                    val now = System.currentTimeMillis()
-                    cache.write(CachedFeed(source.id, now, stories), source)
-                    FetchResult(
-                        stories = stories,
-                        updatedAtEpochMs = now,
-                        fromCache = false,
-                        errorMessage = null,
-                    )
-                } else {
-                    FetchResult(
-                        stories = cached?.stories.orEmpty(),
-                        updatedAtEpochMs = cached?.updatedAtEpochMs,
-                        fromCache = true,
-                        errorMessage = "Feed returned no stories",
-                    )
-                }
-            } catch (e: Exception) {
-                FetchResult(
-                    stories = cached?.stories.orEmpty(),
-                    updatedAtEpochMs = cached?.updatedAtEpochMs,
-                    fromCache = true,
-                    errorMessage = e.message ?: "Unable to refresh headlines",
-                )
+                FetchResult(stories, updatedAt)
+            } catch (_: IOException) {
+                fallback("Couldn't refresh headlines")
+            } catch (_: XmlPullParserException) {
+                fallback("Couldn't read the news feed")
             }
         }
 
-    private fun isNetworkAllowed(allowMobileData: Boolean): Boolean {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return true
-        val network = cm.activeNetwork ?: return false
-        val caps = cm.getNetworkCapabilities(network) ?: return false
-        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
-        if (!allowMobileData && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
-            return false
-        }
-        return true
+    private fun isOnline(): Boolean {
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+        return capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     }
+
+    private suspend fun download(source: NewsSource): List<NewsStory> =
+        suspendCancellableCoroutine { continuation ->
+            val request = Request.Builder().url(source.feedUrl)
+                .header("User-Agent", "ThreeNews/2.0 (Android)").build()
+            val call = client.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, error: IOException) = continuation.resumeWithException(error)
+
+                override fun onResponse(call: Call, response: Response) {
+                    val stories = runCatching {
+                        response.use {
+                            val body = it.body
+                            if (!it.isSuccessful || body == null) throw IOException("HTTP ${it.code}")
+                            parser.parse(body.byteStream(), source, it.request.url)
+                        }
+                    }
+                    continuation.resumeWith(stories)
+                }
+            })
+        }
 }

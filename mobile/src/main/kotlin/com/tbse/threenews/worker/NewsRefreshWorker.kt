@@ -25,14 +25,9 @@ class NewsRefreshWorker(
             source = settings.source,
             allowMobileData = settings.allowMobileData,
         )
-        if (result.stories.isNotEmpty()) {
-            MyAppWidget.updateAllWidgets(applicationContext)
-        }
-        return if (result.errorMessage == null || result.stories.isNotEmpty()) {
-            Result.success()
-        } else {
-            Result.retry()
-        }
+        if (result.errorMessage != null) return Result.retry()
+        MyAppWidget.updateAllWidgets(app)
+        return Result.success()
     }
 
     companion object {

@@ -3,13 +3,13 @@ package com.tbse.threenews.domain
 import kotlin.math.max
 
 object NightDimSchedule {
+    /** Start inclusive, end exclusive. Matching hours define an empty window. */
     fun isNightDimActive(hourOfDay: Int, startHour: Int, endHour: Int): Boolean {
         val hour = hourOfDay.coerceIn(0, 23)
         val start = startHour.coerceIn(0, 23)
         val end = endHour.coerceIn(0, 23)
         return when {
-            start == end -> true
-            start < end -> hour in start until end
+            start <= end -> hour in start until end
             else -> hour >= start || hour < end
         }
     }

@@ -1,6 +1,9 @@
 package com.tbse.threenews
 
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
+import com.tbse.threenews.data.LegacySettings
+import com.tbse.threenews.data.SettingsRepository
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.tbse.threenews.data.CachedFeed
 import com.tbse.threenews.data.NewsCache
@@ -16,10 +19,17 @@ import com.tbse.threenews.domain.TextSize
 import com.tbse.threenews.domain.TransitionStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.File
 
 class AmbientSettingsTest {
+    @get:Rule
+    val directory = TemporaryFolder()
 
     @Test
     fun emptyPreferencesYieldsExpectedDefaults() {
@@ -28,6 +38,7 @@ class AmbientSettingsTest {
         assertEquals(NewsSource.BBC_NEWS, defaults.source)
         assertEquals(true, defaults.keepScreenOn)
         assertEquals(true, defaults.immersiveMode)
+        assertEquals(true, defaults.kenBurnsEnabled)
         assertEquals(5, defaults.refreshIntervalMinutes)
         assertEquals(22, defaults.nightDimStartHour)
         assertEquals(7, defaults.nightDimEndHour)
@@ -62,6 +73,34 @@ class AmbientSettingsTest {
     }
 
     @Test
+    fun resetRestoresEveryDefaultInDataStore() = runTest {
+        val file = File(directory.root, "ambient.preferences_pb")
+        val repo = SettingsRepository(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
+        repo.update {
+            it.copy(source = NewsSource.WIRED, allowMobileData = false, nightDimEnabled = true, nightDimStartHour = 20)
+        }
+        assertEquals(NewsSource.WIRED, repo.settings.first().source)
+        repo.resetToDefaults()
+        assertEquals(AmbientSettings(), repo.settings.first())
+    }
+
+    @Test
+    fun migratesSourceAndMobileDataFromVersionOne() {
+        val settings = LegacySettings.decode(mapOf(
+            "news_source" to "arstechnica",
+            "allow-mobile-data" to false,
+            "photo_scale" to "fit",
+            "foreground_refresh_interval" to "60",
+            "night_start" to "25",
+        ))
+        assertEquals(NewsSource.ARS_TECHNICA, settings.source)
+        assertEquals(false, settings.allowMobileData)
+        assertEquals(ImageFraming.FIT, settings.imageFraming)
+        assertEquals(30, settings.refreshIntervalMinutes)
+        assertEquals(22, settings.nightDimStartHour)
+    }
+
+    @Test
     fun cachesAndRestoresFeedsOffline() {
         val tempDir = File(System.getProperty("java.io.tmpdir"), "threenews-cache-test-${System.nanoTime()}")
         try {
@@ -84,7 +123,7 @@ class AmbientSettingsTest {
             val readBack = cache.read(NewsSource.WIRED)
             assertNotNull(readBack)
             assertEquals(feed, readBack)
-            assertEquals(feed, cache.readLatest())
+            assertNull(cache.read(NewsSource.BBC_NEWS))
         } finally {
             tempDir.deleteRecursively()
         }

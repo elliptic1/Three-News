@@ -2,13 +2,17 @@ package com.tbse.threenews.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.migrations.SharedPreferencesMigration
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.toMutablePreferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.tbse.threenews.domain.AmbientSettings
 import com.tbse.threenews.domain.CaptionDetail
@@ -23,6 +27,18 @@ import kotlinx.coroutines.flow.map
 
 private val Context.ambientSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "ambient_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+    produceMigrations = { context ->
+        listOf(
+            SharedPreferencesMigration(context, "${context.packageName}_preferences", LegacySettings.keys) { old, current ->
+                if (current.asMap().isNotEmpty()) current else {
+                    current.toMutablePreferences().apply {
+                        SettingsPreferencesMapper.writeToPreferences(this, LegacySettings.decode(old.getAll()))
+                    }
+                }
+            },
+        )
+    },
 )
 
 object SettingsPreferencesMapper {
@@ -96,17 +112,24 @@ class SettingsRepository(
 
     val settings: Flow<AmbientSettings> = dataStore.data.map(SettingsPreferencesMapper::fromPreferences)
 
-    suspend fun update(transform: (AmbientSettings) -> AmbientSettings) {
+    suspend fun update(transform: (AmbientSettings) -> AmbientSettings): Boolean {
+        var changed = false
         dataStore.edit { prefs ->
             val current = SettingsPreferencesMapper.fromPreferences(prefs)
-            SettingsPreferencesMapper.writeToPreferences(prefs, transform(current))
+            val updated = transform(current)
+            changed = updated != current
+            if (changed) SettingsPreferencesMapper.writeToPreferences(prefs, updated)
         }
+        return changed
     }
 
-    suspend fun resetToDefaults() {
+    suspend fun resetToDefaults(): NewsSource {
+        var previousSource = AmbientSettings().source
         dataStore.edit { prefs ->
+            previousSource = SettingsPreferencesMapper.fromPreferences(prefs).source
             prefs.clear()
             SettingsPreferencesMapper.writeToPreferences(prefs, AmbientSettings())
         }
+        return previousSource
     }
 }

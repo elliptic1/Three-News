@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -106,6 +107,10 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            state.settingsError?.let { message ->
+                Text(text = message, color = MaterialTheme.colorScheme.error)
+            }
+
             // 1. News Source
             SettingsSectionCard(title = "News Source") {
                 FlowRow(
@@ -230,11 +235,11 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Last updated",
+                            text = "Last successful update",
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         val updatedText = state.lastUpdatedEpochMs?.let {
-                            DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it))
+                            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))
                         } ?: "Not yet updated"
                         Text(
                             text = updatedText,
@@ -273,6 +278,7 @@ fun SettingsScreen(
                         onHourChange = onNightDimEndHourChanged,
                     )
                     HorizontalDivider()
+                    var opacity by remember(settings.nightDimOpacity) { mutableFloatStateOf(settings.nightDimOpacity) }
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -280,14 +286,15 @@ fun SettingsScreen(
                         ) {
                             Text("Dim opacity", style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                text = "${(settings.nightDimOpacity * 100).roundToInt()}%",
+                                text = "${(opacity * 100).roundToInt()}%",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
                         Slider(
-                            value = settings.nightDimOpacity,
-                            onValueChange = onNightDimOpacityChanged,
+                            value = opacity,
+                            onValueChange = { opacity = it },
+                            onValueChangeFinished = { onNightDimOpacityChanged(opacity) },
                             valueRange = AmbientSettings.MIN_NIGHT_OPACITY..AmbientSettings.MAX_NIGHT_OPACITY,
                         )
                     }

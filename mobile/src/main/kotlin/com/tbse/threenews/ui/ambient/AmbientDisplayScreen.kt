@@ -24,6 +24,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,7 +73,7 @@ import com.tbse.threenews.domain.NightDimSchedule
 import com.tbse.threenews.domain.TransitionStyle
 import com.tbse.threenews.ui.NewsUiState
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
+import android.text.format.DateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -114,6 +120,7 @@ fun AmbientDisplayScreen(
             .fillMaxSize()
             .background(Color(0xFF0B0D12)),
     ) {
+        val clockAtBottom = state.settings.clockOverlay == ClockOverlay.BOTTOM_RIGHT
         if (state.stories.isEmpty()) {
             EmptyOrLoadingAmbientState(
                 isRefreshing = state.isRefreshing,
@@ -123,9 +130,9 @@ fun AmbientDisplayScreen(
             )
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val isLandscape = maxWidth > maxHeight
-                val stories = state.stories.take(3)
-                if (isLandscape && stories.size >= 2) {
+                val wideLayout = maxWidth > maxHeight || maxWidth >= 600.dp
+                val stories = List(3) { state.stories.getOrNull(it) }
+                if (wideLayout) {
                     Row(
                         modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -136,10 +143,11 @@ fun AmbientDisplayScreen(
                             isLead = true,
                             settings = state.settings,
                             nowMs = nowMs,
+                            atBottom = true,
                             modifier = Modifier
                                 .weight(GOLDEN_LEAD_WEIGHT)
                                 .fillMaxHeight(),
-                            onClick = { onStoryClick(stories[0], 0) },
+                            onClick = { stories[0]?.let { onStoryClick(it, 0) } },
                         )
                         Column(
                             modifier = Modifier
@@ -154,10 +162,12 @@ fun AmbientDisplayScreen(
                                     isLead = false,
                                     settings = state.settings,
                                     nowMs = nowMs,
+                                    atBottom = idx == 1,
+                                    reserveClock = idx == 1 && clockAtBottom,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxWidth(),
-                                    onClick = { onStoryClick(story, idx + 1) },
+                                    onClick = { story?.let { onStoryClick(it, idx + 1) } },
                                 )
                             }
                         }
@@ -174,10 +184,12 @@ fun AmbientDisplayScreen(
                                 isLead = idx == 0,
                                 settings = state.settings,
                                 nowMs = nowMs,
+                                atBottom = idx == 2,
+                                reserveClock = idx == 2 && clockAtBottom,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth(),
-                                onClick = { onStoryClick(story, idx) },
+                                onClick = { story?.let { onStoryClick(it, idx) } },
                             )
                         }
                     }
@@ -185,11 +197,24 @@ fun AmbientDisplayScreen(
             }
         }
 
-        // Ambient clock overlay
-        if (state.settings.clockOverlay != ClockOverlay.OFF) {
-            val clockText = remember(nowMs) {
-                SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(nowMs))
+        if (state.stories.isNotEmpty() && state.errorMessage != null) {
+            Surface(
+                color = Color.Black.copy(alpha = 0.68f),
+                shape = CircleShape,
+                modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 16.dp),
+            ) {
+                Text(
+                    text = "Saved headlines",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
             }
+        }
+
+        if (state.settings.clockOverlay != ClockOverlay.OFF) {
+            val context = LocalContext.current
+            val clockText = remember(nowMs, context) { DateFormat.getTimeFormat(context).format(Date(nowMs)) }
             val alignment = when (state.settings.clockOverlay) {
                 ClockOverlay.TOP_RIGHT -> Alignment.TopEnd
                 ClockOverlay.BOTTOM_RIGHT -> Alignment.BottomEnd
@@ -307,48 +332,40 @@ fun AmbientDisplayScreen(
 
 @Composable
 private fun StoryPane(
-    story: NewsStory,
+    story: NewsStory?,
     slotIndex: Int,
     isLead: Boolean,
     settings: AmbientSettings,
     nowMs: Long,
+    atBottom: Boolean,
+    reserveClock: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val contentScale = when (settings.imageFraming) {
-        ImageFraming.FILL -> ContentScale.Crop
-        ImageFraming.FIT -> ContentScale.Fit
+    val backdrop = Brush.linearGradient(listOf(Color(0xFF1B2436), Color(0xFF0E131D)))
+    if (story == null) {
+        Box(modifier.background(backdrop))
+        return
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "ken_burns_$slotIndex")
-    val kbScale by infiniteTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.07f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18_000 + slotIndex * 3_500, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "kb_scale_$slotIndex",
-    )
-    val kbOffsetX by infiniteTransition.animateFloat(
-        initialValue = -10f,
-        targetValue = 10f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 22_000 + slotIndex * 2_500, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "kb_pan_$slotIndex",
-    )
-
-    val imageModifier = if (settings.kenBurnsEnabled && settings.imageFraming == ImageFraming.FILL) {
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                scaleX = kbScale
-                scaleY = kbScale
-                translationX = kbOffsetX
-            }
+    val context = LocalContext.current
+    val contentScale = if (settings.imageFraming == ImageFraming.FILL) ContentScale.Crop else ContentScale.Fit
+    val imageModifier = if (story.imageUrl != null && settings.kenBurnsEnabled && settings.imageFraming == ImageFraming.FILL) {
+        val transition = rememberInfiniteTransition(label = "ken_burns_$slotIndex")
+        val motion by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 18_000 + slotIndex * 3_500, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "motion",
+        )
+        Modifier.fillMaxSize().graphicsLayer {
+            scaleX = 1.02f + motion * 0.05f
+            scaleY = scaleX
+            translationX = size.width * motion * 0.025f
+        }
     } else {
         Modifier.fillMaxSize()
     }
@@ -359,31 +376,23 @@ private fun StoryPane(
 
     Box(
         modifier = modifier
-            .background(Color(0xFF141923))
+            .clipToBounds()
+            .background(backdrop)
             .clickable(onClick = onClick),
     ) {
         if (!story.imageUrl.isNullOrBlank()) {
-            val request = remember(story.imageUrl, settings.transitionStyle) {
+            val request = remember(story.imageUrl, settings.transitionStyle, settings.allowMobileData) {
                 ImageRequest.Builder(context)
                     .data(story.imageUrl)
                     .crossfade(if (settings.transitionStyle == TransitionStyle.CROSSFADE) 450 else 0)
+                    .setParameter("allow_metered", settings.allowMobileData, memoryCacheKey = null)
                     .build()
             }
             AsyncImage(
                 model = request,
-                contentDescription = story.title,
+                contentDescription = null,
                 contentScale = contentScale,
                 modifier = imageModifier,
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(Color(0xFF1B2436), Color(0xFF0E131D)),
-                        ),
-                    ),
             )
         }
 
@@ -410,7 +419,14 @@ private fun StoryPane(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        if (atBottom) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                        else WindowInsetsSides.Horizontal,
+                    ),
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(bottom = if (reserveClock) 38.dp else 0.dp),
         ) {
             if (settings.captionDetail == CaptionDetail.HEADLINE_AND_SOURCE) {
                 val metaLine = listOfNotNull(
@@ -427,7 +443,7 @@ private fun StoryPane(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-            } else if (settings.captionDetail == CaptionDetail.HEADLINE_ONLY && ageText != null) {
+            } else if (ageText != null) {
                 Text(
                     text = ageText,
                     color = Color.White.copy(alpha = 0.72f),

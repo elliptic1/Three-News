@@ -1,69 +1,42 @@
 package com.tbse.threenews
 
+import com.tbse.threenews.data.AnalyticsEvent
 import com.tbse.threenews.data.AnalyticsEvents
-import com.tbse.threenews.data.AnalyticsTracker
+import com.tbse.threenews.data.EventAnalyticsTracker
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-private class FakeAnalyticsTracker : AnalyticsTracker {
-    val events = mutableListOf<Pair<String, Map<String, String>>>()
-
-    override fun logScreenView(screenName: String) {
-        events += "screen_view" to mapOf("screen_name" to screenName)
-    }
-
-    override fun logStoryOpened(source: String, slotIndex: Int) {
-        events += AnalyticsEvents.EVENT_STORY_OPENED to mapOf(
-            AnalyticsEvents.PARAM_SOURCE to source,
-            AnalyticsEvents.PARAM_SLOT_INDEX to slotIndex.toString(),
-        )
-    }
-
-    override fun logSourceChanged(source: String) {
-        events += AnalyticsEvents.EVENT_SOURCE_CHANGED to mapOf(
-            AnalyticsEvents.PARAM_SOURCE to source,
-        )
-    }
-
-    override fun logManualRefresh() {
-        events += AnalyticsEvents.EVENT_MANUAL_REFRESH to emptyMap()
-    }
-
-    override fun logSettingChanged(settingName: String, value: String) {
-        events += AnalyticsEvents.EVENT_SETTING_CHANGED to mapOf(
-            AnalyticsEvents.PARAM_SETTING_NAME to settingName,
-            AnalyticsEvents.PARAM_VALUE to value,
-        )
-    }
-
-    override fun logWidgetStoryOpened() {
-        events += AnalyticsEvents.EVENT_WIDGET_STORY_OPENED to emptyMap()
-    }
-}
-
 class AnalyticsTrackerTest {
-
     @Test
-    fun recordsAllExpectedThreeNewsEvents() {
-        val tracker = FakeAnalyticsTracker()
+    fun emitsProductionPayloadsToTheEventSink() {
+        val events = mutableListOf<AnalyticsEvent>()
+        val tracker = EventAnalyticsTracker { events += it }
         tracker.logScreenView(AnalyticsEvents.SCREEN_AMBIENT_DISPLAY)
         tracker.logScreenView(AnalyticsEvents.SCREEN_SETTINGS)
-        tracker.logStoryOpened("bbc", 0)
+        for (slot in 0..2) tracker.logStoryOpened("bbc", slot)
         tracker.logSourceChanged("wired")
         tracker.logManualRefresh()
         tracker.logSettingChanged("night_dim_enabled", "true")
         tracker.logWidgetStoryOpened()
 
-        assertEquals(7, tracker.events.size)
-        assertEquals("screen_view" to mapOf("screen_name" to "ambient_display"), tracker.events[0])
-        assertEquals("screen_view" to mapOf("screen_name" to "settings"), tracker.events[1])
-        assertEquals("story_opened" to mapOf("source" to "bbc", "slot_index" to "0"), tracker.events[2])
-        assertEquals("source_changed" to mapOf("source" to "wired"), tracker.events[3])
-        assertEquals("manual_refresh" to emptyMap<String, String>(), tracker.events[4])
         assertEquals(
-            "setting_changed" to mapOf("setting_name" to "night_dim_enabled", "value" to "true"),
-            tracker.events[5],
+            listOf(
+                AnalyticsEvent("screen_view", mapOf("screen_name" to "ambient_display", "screen_class" to "ambient_display")),
+                AnalyticsEvent("screen_view", mapOf("screen_name" to "settings", "screen_class" to "settings")),
+                AnalyticsEvent("story_opened", mapOf("source" to "bbc", "slot_index" to 0L)),
+                AnalyticsEvent("story_opened", mapOf("source" to "bbc", "slot_index" to 1L)),
+                AnalyticsEvent("story_opened", mapOf("source" to "bbc", "slot_index" to 2L)),
+                AnalyticsEvent("source_changed", mapOf("source" to "wired")),
+                AnalyticsEvent("manual_refresh"),
+                AnalyticsEvent("setting_changed", mapOf("setting_name" to "night_dim_enabled", "value" to "true")),
+                AnalyticsEvent("widget_story_opened"),
+            ),
+            events,
         )
-        assertEquals("widget_story_opened" to emptyMap<String, String>(), tracker.events[6])
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsInvalidStorySlots() {
+        EventAnalyticsTracker { error("Invalid slot reached analytics") }.logStoryOpened("bbc", 3)
     }
 }

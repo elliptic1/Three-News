@@ -3,9 +3,12 @@ package com.tbse.threenews.data
 import com.tbse.threenews.domain.NewsSource
 import com.tbse.threenews.domain.NewsStory
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
+import java.io.FileOutputStream
 
 @Serializable
 data class CachedFeed(
@@ -14,35 +17,32 @@ data class CachedFeed(
     val stories: List<NewsStory>,
 )
 
-class NewsCache(
-    private val cacheDir: File,
-) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
+class NewsCache(private val cacheDir: File) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun read(source: NewsSource): CachedFeed? = try {
+        json.decodeFromString<CachedFeed>(fileFor(source).readText())
+    } catch (_: IOException) {
+        null
+    } catch (_: SerializationException) {
+        null
     }
-
-    private fun fileFor(source: NewsSource): File =
-        File(cacheDir, "feed_${source.id}.json")
-
-    private fun latestFile(): File =
-        File(cacheDir, "feed_latest.json")
-
-    fun read(source: NewsSource): CachedFeed? = readFile(fileFor(source))
-
-    fun readLatest(): CachedFeed? = readFile(latestFile())
 
     fun write(feed: CachedFeed, source: NewsSource) {
-        if (!cacheDir.exists()) cacheDir.mkdirs()
-        val encoded = json.encodeToString(feed)
-        fileFor(source).writeText(encoded, Charsets.UTF_8)
-        latestFile().writeText(encoded, Charsets.UTF_8)
+        if (!cacheDir.isDirectory && !cacheDir.mkdirs() && !cacheDir.isDirectory) {
+            throw IOException("Couldn't create the headline cache")
+        }
+        val pending = File.createTempFile("feed_", ".tmp", cacheDir)
+        try {
+            FileOutputStream(pending).use { output ->
+                output.write(json.encodeToString(feed).encodeToByteArray())
+                output.fd.sync()
+            }
+            if (!pending.renameTo(fileFor(source))) throw IOException("Couldn't replace the headline cache")
+        } finally {
+            pending.delete()
+        }
     }
 
-    private fun readFile(file: File): CachedFeed? {
-        if (!file.exists()) return null
-        return runCatching {
-            json.decodeFromString<CachedFeed>(file.readText(Charsets.UTF_8))
-        }.getOrNull()
-    }
+    private fun fileFor(source: NewsSource) = File(cacheDir, "feed_${source.id}.json")
 }

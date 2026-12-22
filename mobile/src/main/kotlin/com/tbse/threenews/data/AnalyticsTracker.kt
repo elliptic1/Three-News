@@ -39,64 +39,56 @@ object NoOpAnalyticsTracker : AnalyticsTracker {
     override fun logWidgetStoryOpened() = Unit
 }
 
-class FirebaseAnalyticsTracker(
-    private val context: Context,
-) : AnalyticsTracker {
+internal data class AnalyticsEvent(val name: String, val parameters: Map<String, Any> = emptyMap())
 
-    private val firebaseAnalytics: FirebaseAnalytics? by lazy {
-        runCatching {
-            val apps = FirebaseApp.getApps(context)
-            if (apps.isEmpty()) {
-                FirebaseApp.initializeApp(context)
-            }
-            if (FirebaseApp.getApps(context).isNotEmpty()) {
-                FirebaseAnalytics.getInstance(context)
-            } else {
-                null
-            }
-        }.getOrNull()
-    }
-
+internal class EventAnalyticsTracker(private val send: (AnalyticsEvent) -> Unit) : AnalyticsTracker {
     override fun logScreenView(screenName: String) {
-        log(FirebaseAnalytics.Event.SCREEN_VIEW) {
-            putString(FirebaseAnalytics.Param.SCREEN_NAME, screenName)
-            putString(FirebaseAnalytics.Param.SCREEN_CLASS, screenName)
-        }
+        send(AnalyticsEvent(FirebaseAnalytics.Event.SCREEN_VIEW, mapOf(
+            FirebaseAnalytics.Param.SCREEN_NAME to screenName,
+            FirebaseAnalytics.Param.SCREEN_CLASS to screenName,
+        )))
     }
 
     override fun logStoryOpened(source: String, slotIndex: Int) {
-        log(AnalyticsEvents.EVENT_STORY_OPENED) {
-            putString(AnalyticsEvents.PARAM_SOURCE, source)
-            putLong(AnalyticsEvents.PARAM_SLOT_INDEX, slotIndex.toLong())
-        }
+        require(slotIndex in 0..2)
+        send(AnalyticsEvent(AnalyticsEvents.EVENT_STORY_OPENED, mapOf(
+            AnalyticsEvents.PARAM_SOURCE to source,
+            AnalyticsEvents.PARAM_SLOT_INDEX to slotIndex.toLong(),
+        )))
     }
 
     override fun logSourceChanged(source: String) {
-        log(AnalyticsEvents.EVENT_SOURCE_CHANGED) {
-            putString(AnalyticsEvents.PARAM_SOURCE, source)
-        }
+        send(AnalyticsEvent(AnalyticsEvents.EVENT_SOURCE_CHANGED, mapOf(AnalyticsEvents.PARAM_SOURCE to source)))
     }
 
     override fun logManualRefresh() {
-        log(AnalyticsEvents.EVENT_MANUAL_REFRESH)
+        send(AnalyticsEvent(AnalyticsEvents.EVENT_MANUAL_REFRESH))
     }
 
     override fun logSettingChanged(settingName: String, value: String) {
-        log(AnalyticsEvents.EVENT_SETTING_CHANGED) {
-            putString(AnalyticsEvents.PARAM_SETTING_NAME, settingName)
-            putString(AnalyticsEvents.PARAM_VALUE, value.take(100))
-        }
+        send(AnalyticsEvent(AnalyticsEvents.EVENT_SETTING_CHANGED, mapOf(
+            AnalyticsEvents.PARAM_SETTING_NAME to settingName,
+            AnalyticsEvents.PARAM_VALUE to value.take(100),
+        )))
     }
 
     override fun logWidgetStoryOpened() {
-        log(AnalyticsEvents.EVENT_WIDGET_STORY_OPENED)
+        send(AnalyticsEvent(AnalyticsEvents.EVENT_WIDGET_STORY_OPENED))
     }
+}
 
-    private inline fun log(eventName: String, buildParams: Bundle.() -> Unit = {}) {
-        val analytics = firebaseAnalytics ?: return
-        runCatching {
-            val bundle = Bundle().apply(buildParams)
-            analytics.logEvent(eventName, bundle)
+internal fun firebaseAnalyticsTracker(context: Context): AnalyticsTracker {
+    val hasDefaultApp = FirebaseApp.getApps(context).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
+    if (!hasDefaultApp) return NoOpAnalyticsTracker
+    val firebase = FirebaseAnalytics.getInstance(context)
+    return EventAnalyticsTracker { event ->
+        val bundle = Bundle()
+        for ((key, value) in event.parameters) {
+            when (value) {
+                is String -> bundle.putString(key, value)
+                is Long -> bundle.putLong(key, value)
+            }
         }
+        firebase.logEvent(event.name, bundle)
     }
 }

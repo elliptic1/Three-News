@@ -14,16 +14,15 @@ import com.tbse.threenews.domain.NewsStory
 import com.tbse.threenews.domain.ScrimStrength
 import com.tbse.threenews.domain.TextSize
 import com.tbse.threenews.domain.TransitionStyle
-import com.tbse.threenews.worker.NewsRefreshWorker
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
+import java.io.IOException
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 data class NewsUiState(
@@ -32,6 +31,7 @@ data class NewsUiState(
     val isRefreshing: Boolean = false,
     val lastUpdatedEpochMs: Long? = null,
     val errorMessage: String? = null,
+    val settingsError: String? = null,
 )
 
 class NewsViewModel(application: Application) : AndroidViewModel(application) {
@@ -41,86 +41,67 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
     private val newsRepo = app.container.newsRepository
     private val analytics = app.container.analytics
 
-    private val _uiState = MutableStateFlow(NewsUiState())
+    private val _uiState = MutableStateFlow(NewsUiState(isRefreshing = true))
     val uiState: StateFlow<NewsUiState> = _uiState.asStateFlow()
 
-    private var refreshJob: Job? = null
-    private var autoRefreshLoopJob: Job? = null
+    private val refreshPlans = MutableStateFlow<RefreshPlan?>(null)
+    private val refreshRequests = MutableStateFlow(0L)
 
     init {
         viewModelScope.launch {
             settingsRepo.settings.collect { settings ->
-                val previousSource = _uiState.value.settings.source
-                val previousAllowMobile = _uiState.value.settings.allowMobileData
-                val previousInterval = _uiState.value.settings.refreshIntervalMinutes
-
-                _uiState.update { it.copy(settings = settings) }
-
-                if (settings.allowMobileData != previousAllowMobile) {
-                    NewsRefreshWorker.schedule(app, settings.allowMobileData)
+                val newSource = settings.source != refreshPlans.value?.source
+                if (newSource) {
+                    val cached = newsRepo.getCached(settings.source)
+                    _uiState.update {
+                        NewsUiState(settings, cached?.stories.orEmpty(), lastUpdatedEpochMs = cached?.updatedAtEpochMs)
+                    }
+                } else {
+                    _uiState.update { it.copy(settings = settings) }
                 }
-
-                if (_uiState.value.stories.isEmpty() || settings.source != previousSource) {
-                    loadCachedAndRefresh(settings)
-                }
-
-                if (autoRefreshLoopJob == null || settings.refreshIntervalMinutes != previousInterval) {
-                    restartAutoRefreshLoop(settings.refreshIntervalMinutes)
-                }
+                refreshPlans.value = RefreshPlan(settings.source, settings.refreshIntervalMinutes, settings.allowMobileData)
             }
         }
     }
 
-    private fun loadCachedAndRefresh(settings: AmbientSettings) {
-        val cached = newsRepo.getCached(settings.source)
-        if (cached != null) {
+    suspend fun refreshWhileVisible() {
+        combine(refreshPlans, refreshRequests) { plan, request -> plan?.let { it to request } }
+            .collectLatest { request ->
+                val plan = request?.first ?: return@collectLatest
+                while (true) {
+                    refresh(plan)
+                    delay(plan.intervalMinutes * 60_000L)
+                }
+            }
+    }
+
+    fun refreshNow() {
+        analytics.logManualRefresh()
+        refreshRequests.value++
+    }
+
+    private suspend fun refresh(plan: RefreshPlan) {
+        _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+        try {
+            val result = newsRepo.refresh(plan.source, plan.allowMobileData)
             _uiState.update {
-                it.copy(
-                    stories = cached.stories,
-                    lastUpdatedEpochMs = cached.updatedAtEpochMs,
-                    errorMessage = null,
-                )
-            }
-        }
-        refreshNow(isManual = false)
-    }
-
-    private fun restartAutoRefreshLoop(intervalMinutes: Int) {
-        autoRefreshLoopJob?.cancel()
-        autoRefreshLoopJob = viewModelScope.launch {
-            val intervalMs = intervalMinutes.coerceAtLeast(1) * 60_000L
-            while (isActive) {
-                delay(intervalMs)
-                refreshNow(isManual = false)
-            }
-        }
-    }
-
-    fun refreshNow(isManual: Boolean) {
-        if (isManual) {
-            analytics.logManualRefresh()
-        }
-        refreshJob?.cancel()
-        refreshJob = viewModelScope.launch {
-            val currentSettings = _uiState.value.settings
-            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
-            val result = newsRepo.refresh(
-                source = currentSettings.source,
-                allowMobileData = currentSettings.allowMobileData,
-            )
-            _uiState.update {
-                it.copy(
-                    stories = if (result.stories.isNotEmpty()) result.stories else it.stories,
-                    lastUpdatedEpochMs = result.updatedAtEpochMs ?: it.lastUpdatedEpochMs,
-                    isRefreshing = false,
+                if (it.settings.source != plan.source) it else it.copy(
+                    stories = result.stories,
+                    lastUpdatedEpochMs = result.updatedAtEpochMs,
                     errorMessage = result.errorMessage,
                 )
             }
-            if (result.stories.isNotEmpty()) {
-                MyAppWidget.updateAllWidgets(app)
-            }
+            if (result.errorMessage == null) MyAppWidget.updateAllWidgets(app)
+        } finally {
+            _uiState.update { it.copy(isRefreshing = false) }
         }
     }
+
+    private data class RefreshPlan(
+        val source: NewsSource,
+        val intervalMinutes: Int,
+        val allowMobileData: Boolean,
+    )
 
     fun onScreenViewed(screenName: String) {
         analytics.logScreenView(screenName)
@@ -131,101 +112,99 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSource(source: NewsSource) {
-        analytics.logSourceChanged(source.id)
-        analytics.logSettingChanged("news_source", source.id)
-        updateSetting { it.copy(source = source) }
+        updateSetting("news_source", source.id) { it.copy(source = source) }
     }
 
     fun setKeepScreenOn(enabled: Boolean) {
-        analytics.logSettingChanged("keep_screen_on", enabled.toString())
-        updateSetting { it.copy(keepScreenOn = enabled) }
+        updateSetting("keep_screen_on", enabled.toString()) { it.copy(keepScreenOn = enabled) }
     }
 
     fun setImmersiveMode(enabled: Boolean) {
-        analytics.logSettingChanged("immersive_mode", enabled.toString())
-        updateSetting { it.copy(immersiveMode = enabled) }
+        updateSetting("immersive_mode", enabled.toString()) { it.copy(immersiveMode = enabled) }
     }
 
     fun setImageFraming(framing: ImageFraming) {
-        analytics.logSettingChanged("image_framing", framing.id)
-        updateSetting { it.copy(imageFraming = framing) }
+        updateSetting("image_framing", framing.id) { it.copy(imageFraming = framing) }
     }
 
     fun setKenBurnsEnabled(enabled: Boolean) {
-        analytics.logSettingChanged("ken_burns_enabled", enabled.toString())
-        updateSetting { it.copy(kenBurnsEnabled = enabled) }
+        updateSetting("ken_burns_enabled", enabled.toString()) { it.copy(kenBurnsEnabled = enabled) }
     }
 
     fun setTransitionStyle(style: TransitionStyle) {
-        analytics.logSettingChanged("transition_style", style.id)
-        updateSetting { it.copy(transitionStyle = style) }
+        updateSetting("transition_style", style.id) { it.copy(transitionStyle = style) }
     }
 
     fun setCaptionDetail(detail: CaptionDetail) {
-        analytics.logSettingChanged("caption_detail", detail.id)
-        updateSetting { it.copy(captionDetail = detail) }
+        updateSetting("caption_detail", detail.id) { it.copy(captionDetail = detail) }
     }
 
     fun setTextSize(size: TextSize) {
-        analytics.logSettingChanged("text_size", size.id)
-        updateSetting { it.copy(textSize = size) }
+        updateSetting("text_size", size.id) { it.copy(textSize = size) }
     }
 
     fun setScrimStrength(strength: ScrimStrength) {
-        analytics.logSettingChanged("scrim_strength", strength.id)
-        updateSetting { it.copy(scrimStrength = strength) }
+        updateSetting("scrim_strength", strength.id) { it.copy(scrimStrength = strength) }
     }
 
     fun setShowPublishedTime(show: Boolean) {
-        analytics.logSettingChanged("show_published_time", show.toString())
-        updateSetting { it.copy(showPublishedTime = show) }
+        updateSetting("show_published_time", show.toString()) { it.copy(showPublishedTime = show) }
     }
 
     fun setClockOverlay(overlay: ClockOverlay) {
-        analytics.logSettingChanged("clock_overlay", overlay.id)
-        updateSetting { it.copy(clockOverlay = overlay) }
+        updateSetting("clock_overlay", overlay.id) { it.copy(clockOverlay = overlay) }
     }
 
     fun setRefreshIntervalMinutes(minutes: Int) {
-        analytics.logSettingChanged("refresh_interval_minutes", minutes.toString())
-        updateSetting { it.copy(refreshIntervalMinutes = minutes) }
+        updateSetting("refresh_interval_minutes", minutes.toString()) { it.copy(refreshIntervalMinutes = minutes) }
     }
 
     fun setAllowMobileData(allowed: Boolean) {
-        analytics.logSettingChanged("allow_mobile_data", allowed.toString())
-        updateSetting { it.copy(allowMobileData = allowed) }
+        updateSetting("allow_mobile_data", allowed.toString()) { it.copy(allowMobileData = allowed) }
     }
 
     fun setNightDimEnabled(enabled: Boolean) {
-        analytics.logSettingChanged("night_dim_enabled", enabled.toString())
-        updateSetting { it.copy(nightDimEnabled = enabled) }
+        updateSetting("night_dim_enabled", enabled.toString()) { it.copy(nightDimEnabled = enabled) }
     }
 
     fun setNightDimStartHour(hour: Int) {
-        analytics.logSettingChanged("night_dim_start_hour", hour.toString())
-        updateSetting { it.copy(nightDimStartHour = hour) }
+        updateSetting("night_dim_start_hour", hour.toString()) { it.copy(nightDimStartHour = hour) }
     }
 
     fun setNightDimEndHour(hour: Int) {
-        analytics.logSettingChanged("night_dim_end_hour", hour.toString())
-        updateSetting { it.copy(nightDimEndHour = hour) }
+        updateSetting("night_dim_end_hour", hour.toString()) { it.copy(nightDimEndHour = hour) }
     }
 
     fun setNightDimOpacity(opacity: Float) {
-        analytics.logSettingChanged("night_dim_opacity", String.format("%.2f", opacity))
-        updateSetting { it.copy(nightDimOpacity = opacity) }
+        updateSetting("night_dim_opacity", String.format(Locale.ROOT, "%.2f", opacity)) { it.copy(nightDimOpacity = opacity) }
     }
 
     fun resetToDefaults() {
-        analytics.logSettingChanged("reset_to_defaults", "true")
-        viewModelScope.launch {
-            settingsRepo.resetToDefaults()
+        saveSettings {
+            val previousSource = settingsRepo.resetToDefaults()
+            val defaultSource = AmbientSettings().source
+            analytics.logSettingChanged("reset_to_defaults", "true")
+            if (previousSource != defaultSource) analytics.logSourceChanged(defaultSource.id)
         }
     }
 
-    private fun updateSetting(transform: (AmbientSettings) -> AmbientSettings) {
+    private fun updateSetting(name: String, value: String, transform: (AmbientSettings) -> AmbientSettings) {
+        saveSettings {
+            if (settingsRepo.update(transform)) {
+                if (name == "news_source") analytics.logSourceChanged(value)
+                analytics.logSettingChanged(name, value)
+            }
+        }
+    }
+
+    private fun saveSettings(action: suspend () -> Unit) {
         viewModelScope.launch {
-            settingsRepo.update(transform)
+            try {
+                action()
+                _uiState.update { it.copy(settingsError = null) }
+            } catch (_: IOException) {
+                _uiState.update { it.copy(settingsError = "Couldn't save settings. Try again.") }
+            }
         }
     }
 }

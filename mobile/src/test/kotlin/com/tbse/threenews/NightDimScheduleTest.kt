@@ -25,7 +25,8 @@ class NightDimScheduleTest {
         assertTrue(NightDimSchedule.isNightDimActive(hourOfDay = 16, startHour = 9, endHour = 17))
         assertFalse(NightDimSchedule.isNightDimActive(hourOfDay = 17, startHour = 9, endHour = 17))
         assertFalse(NightDimSchedule.isNightDimActive(hourOfDay = 8, startHour = 9, endHour = 17))
-        assertTrue(NightDimSchedule.isNightDimActive(hourOfDay = 12, startHour = 22, endHour = 22))
+        assertFalse(NightDimSchedule.isNightDimActive(hourOfDay = 12, startHour = 22, endHour = 22))
+        assertFalse(NightDimSchedule.isNightDimActive(hourOfDay = 22, startHour = 22, endHour = 22))
     }
 
     @Test

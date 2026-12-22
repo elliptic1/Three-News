@@ -54,3 +54,6 @@ captures/
 *.jks
 *.keystore
 keystore.properties
+
+/mobile/google-services.json
+/.kotlin/
